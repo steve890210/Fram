@@ -1,0 +1,100 @@
+'use strict';
+/* =====================================================================
+   v1.3：讓世界動起來
+   1. 村民會在原地附近（3×3 格）散步，你靠近時會停下來看你
+   2. 送禮物的朋友隔天早上「走路」來農場，一格一格幫你澆水
+   ===================================================================== */
+
+/* ---------- 1. 村民散步 ---------- */
+const NPC_STAY=new Set(['grocer','rancher','friend','bikeman']); // 顧店的人留在櫃檯
+const NPC_STEP=0.55;   // 走一格要幾秒（比玩家慢，看起來悠閒）
+function npcBusyTile(m,x,y){
+  if(m.id==='farm'&&inField(x,y))return true;
+  if(m.id==='east'&&typeof NF!=='undefined'&&inRect(NF,x,y))return true;
+  if(m.id==='cave'&&typeof DIG!=='undefined'&&inRect(DIG,x,y))return true;
+  return false;}
+function npcCanGo(m,n,x,y){
+  if(x<1||y<1||x>=m.w-1||y>=m.h-1)return false;
+  if(Math.abs(x-n.hx)>1||Math.abs(y-n.hy)>1)return false;
+  const g=m.g[y][x];if(g==='w'||g==='W'||g==='D'||g==='f')return false;
+  if(m.grid[y][x]||m.warps[x+','+y])return false;
+  if(m.entry&&x===m.entry[0]&&y===m.entry[1])return false;
+  if(npcBusyTile(m,x,y))return false;
+  const p=G.player;if((p.tx===x&&p.ty===y)||(p.moving&&p.toX===x&&p.toY===y))return false;
+  if(npcAt(m,x,y)||actorAt(x,y)||itemOnGround(m,x,y))return false;
+  if(G.helper&&G.helper.x===x&&G.helper.y===y)return false;
+  return true;}
+function nearPlayer(x,y){const p=G.player;const px=p.moving?p.toX:p.tx,py=p.moving?p.toY:p.ty;return Math.abs(px-x)+Math.abs(py-y)<=1?{px,py}:null;}
+function updNpcs(dt){const m=G.map;if(!m||!S)return;
+  for(const n of activeNpcs(m)){
+    if(n.hx==null){n.hx=n.x;n.hy=n.y;n.wt=rnd(1,4);n.ph=0;}
+    if(n.mv){n.mt+=dt/NPC_STEP;n.ph+=dt*3;if(n.mt>=1){n.mv=false;n.ox=n.oy=null;}continue;}
+    if(UI.top||G.busy||NPC_STAY.has(n.id))continue;
+    const np=nearPlayer(n.x,n.y);
+    if(np){const dx=np.px-n.x,dy=np.py-n.y;if(dx||dy)n.face=dx>0?'right':dx<0?'left':dy>0?'down':'up';n.wt=Math.max(n.wt,1.5);continue;}
+    n.wt-=dt;if(n.wt>0)continue;n.wt=rnd(2,5);
+    const d=pick(['up','down','left','right']);
+    if(Math.random()<0.35){n.face=d;continue;}           // 只是轉頭看看
+    // 離家太遠就往回走
+    let[dx,dy]=DIRV[d];if(Math.abs(n.x-n.hx)+Math.abs(n.y-n.hy)>=2&&Math.random()<0.6){dx=Math.sign(n.hx-n.x);dy=dx?0:Math.sign(n.hy-n.y);}
+    const nx=n.x+dx,ny=n.y+dy;n.face=dx>0?'right':dx<0?'left':dy>0?'down':'up';
+    if(npcCanGo(m,n,nx,ny)){n.ox=n.x;n.oy=n.y;n.x=nx;n.y=ny;n.mt=0;n.mv=true;}}}
+function npcDrawPos(n){if(!n.mv)return[n.x*T,n.y*T];const k=Math.min(1,n.mt);return[lerp(n.ox,n.x,k)*T,lerp(n.oy,n.y,k)*T];}
+function drawNpc(c,n){const[x,y]=npcDrawPos(n);drawChar(c,x+16,y+30,NPCS[n.id].look,n.face,n.ph||0,!!n.mv);}
+function npcSortY(n){return npcDrawPos(n)[1]+T;}
+
+/* ---------- 2. 朋友走路來澆水 ---------- */
+const HELP_STEP=0.32;
+function helperToday(){return S&&S.helper&&S.helper.day===S.total&&!S.helper.done?S.helper:null;}
+function needWater(){const out=[];S.field.forEach((t,i)=>{if(t.c&&!t.r&&!t.w)out.push([FIELD.x+i%FIELD.w,FIELD.y+Math.floor(i/FIELD.w)]);});return out;}
+function helperFree(m,x,y,h){if(x<0||y<0||x>=m.w||y>=m.h)return false;const g=m.g[y][x];if(g==='w'||g==='W')return false;
+  const o=m.grid[y][x];if(o&&o.solid&&(!o.when||o.when()))return false;if(m.warps[x+','+y])return false;
+  if(npcAt(m,x,y)||actorAt(x,y))return false;return true;}
+// 找最近的一棵要澆水的菜，回傳路徑（走到它旁邊）
+function helperPath(m,h,goals){const key=(x,y)=>x+','+y,start=[h.x,h.y],prev={[key(...start)]:null},q=[start];
+  const want=new Map();for(const[gx,gy]of goals)for(const[dx,dy]of Object.values(DIRV)){want.set(key(gx+dx,gy+dy),[gx,gy]);}
+  while(q.length){const[x,y]=q.shift();const k=key(x,y);
+    if(want.has(k)){const path=[];let c=k;while(prev[c]!==null){const[a,b]=c.split(',').map(Number);path.unshift([a,b]);c=prev[c];}return{path,crop:want.get(k)};}
+    for(const[dx,dy]of Object.values(DIRV)){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nk in prev||!helperFree(m,nx,ny,h))continue;prev[nk]=k;q.push([nx,ny]);}}
+  return null;}
+function spawnHelper(){const h=helperToday();if(!h||G.map.id!=='farm')return;
+  const p=G.player;const start=[[12,1],[11,1],[12,2],[11,2]].find(([x,y])=>!(p.tx===x&&p.ty===y)&&!(p.moving&&p.toX===x&&p.toY===y));
+  G.helper={k:h.k,x:start[0],y:start[1],ox:start[0],oy:start[1],mt:1,mv:false,face:'down',ph:0,path:[],crop:null,wait:1.2,state:'in',n:0};}
+function updHelper(dt){const H=G.helper;if(!H)return;const m=G.map;if(m.id!=='farm'){G.helper=null;return;}
+  if(H.mv){H.mt+=dt/HELP_STEP;H.ph+=dt*3.4;if(H.mt>=1){H.mv=false;}return;}
+  if(UI.top||G.busy)return;
+  H.wait-=dt;if(H.wait>0)return;
+  if(H.state==='water'){ // 澆下去
+    const[cx,cy]=H.crop,t=fieldAt(cx,cy);
+    if(t&&t.c&&!t.r&&!t.w){t.w=true;H.n++;SND.fx('water');addBits('#6cc4f0',cx*T+16,cy*T+10,10,30,60);}
+    H.crop=null;H.state='in';H.wait=0.35;return;}
+  if(H.state==='bye'){ // 走回入口後消失
+    if(!H.path.length){addEmo('👋',H.x*T+16,H.y*T,2);G.helper=null;return;}
+    return stepHelper(H,m);}
+  if(!H.path.length){
+    const goals=needWater();
+    if(!goals.length){S.helper.done=true;H.state='bye';const nm=NPCS[H.k].n;
+      toast(H.n?`${nm}：澆好了！明天見 👋💧`:`${nm}：你的菜都澆好了耶！我先回家囉 👋`);
+      const r=helperPath(m,H,[[12,0],[11,0]].map(([x,y])=>[x,y]));H.path=r?r.path.filter(([x,y])=>y>=1):[];H.wait=1.2;return;}
+    const r=helperPath(m,H,goals);
+    if(!r){H.wait=1;return;}         // 被擋住了，等一下再找
+    H.path=r.path;H.crop=r.crop;
+    if(!H.path.length){faceTo(H,H.crop);H.state='water';H.wait=0.45;return;}}
+  stepHelper(H,m);}
+function faceTo(H,[x,y]){const dx=x-H.x,dy=y-H.y;H.face=dx>0?'right':dx<0?'left':dy>0?'down':'up';}
+function stepHelper(H,m){const[nx,ny]=H.path[0];const p=G.player;
+  if(H.state==='bye'&&ny<1){H.path=[];return;}
+  if((p.tx===nx&&p.ty===ny)||(p.moving&&p.toX===nx&&p.toY===ny)||!helperFree(m,nx,ny,H)){H.path=[];H.wait=0.6;if(H.state!=='bye')H.crop=null;return;}
+  H.path.shift();faceTo(H,[nx,ny]);H.ox=H.x;H.oy=H.y;H.x=nx;H.y=ny;H.mt=0;H.mv=true;
+  if(!H.path.length&&H.crop){H.state='water';H.wait=0.45;}}
+function helperDrawPos(H){const k=H.mv?Math.min(1,H.mt):1;return[lerp(H.ox,H.x,k)*T,lerp(H.oy,H.y,k)*T];}
+function drawHelper(c,H){const[x,y]=helperDrawPos(H);let face=H.face;if(H.state==='water'&&!H.mv&&H.crop)faceTo(H,H.crop),face=H.face;
+  drawChar(c,x+16,y+30,NPCS[H.k].look,face,H.ph,H.mv);
+  if(H.state==='water'&&!H.mv){const[dx,dy]=DIRV[face];emo(c,'🚿',x+16+dx*14,y+12+dy*8,12);}}
+// 晚上睡覺前：如果今天沒去農場，朋友還是會悄悄澆完
+function beforeAdvance(){const h=helperToday();if(!h)return;for(const t of S.field)if(t.c&&!t.r&&!t.w)t.w=true;h.done=true;}
+// 早上決定今天誰來（兩個都送禮時輪流）
+function pickHelper(){const c=['yu','qing'].filter(k=>S.pals[k].last===S.total-1);if(!c.length){S.helper=null;return null;}
+  let k=c[0];if(c.length>1){k=S.helpRot==='yu'?'qing':'yu';}S.helpRot=k;S.helper={k,day:S.total,done:false};return k;}
+async function talkHelper(){const H=G.helper;if(!H)return;H.wait=Math.max(H.wait,1);
+  await say(H.k,pick(['早安！我來幫你澆水囉 💧','你的菜長得好好喔！🌱','澆水澆水～菜菜快長大！💦']));}

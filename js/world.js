@@ -127,7 +127,7 @@ function newState(gender){
     field:Array.from({length:FIELD.w*FIELD.h},()=>({s:0,c:null,g:0,w:false,r:false})),animals:[],eggs:[],coopFed:false,barnFed:false,ship:{},
     stats:{harv:0,fish:0},seen:{crop:{},fish:{},animal:{}},rubbings:[],friend:{h:0,last:0},
     tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up',
-    vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{}};
+    vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null};
   spawnForage(s);return s;}
 function normalize(d){const base=newState(d.gender||'boy');const s=Object.assign(base,d);
   s.tut=Object.assign(base.tut,d.tut||{});s.stats=Object.assign({harv:0,fish:0,ore:0},d.stats||{});s.nb=Object.assign(base.nb,d.nb||{});s.pals=Object.assign(base.pals,d.pals||{});s.seen=Object.assign({crop:{},fish:{},animal:{}},d.seen||{});
@@ -152,6 +152,7 @@ function coopFreeTiles(){return freeTiles(MAPS.coop,'S').filter(([x,y])=>!S.eggs
 
 function advanceDay(){
   const rep={income:0,auto:0,withered:0,eggs:0,milk:0,wool:0,newSeason:false};
+  if(typeof beforeAdvance==='function')beforeAdvance();
   for(const t of S.field){if(t.c&&!t.r&&t.w){t.g++;if(t.g>=CROPS[t.c].days)t.r=true;}t.w=false;}
   if(S.coopFed){const free=coopFreeTiles();for(let i=S.eggs.length;i<nChick()&&free.length;i++){S.eggs.push(free.splice(ri(0,free.length-1),1)[0]);rep.eggs++;}}
   if(S.barnFed){for(const a of S.animals){if(a.t==='cow'&&!a.ready){a.ready=true;rep.milk++;}
@@ -167,9 +168,10 @@ function advanceDay(){
 
 /* ================= 執行中的世界 ================= */
 const G={mode:'boot',map:null,player:{tx:0,ty:0,px:0,py:0,face:'down',moving:false,t:0,fromX:0,fromY:0,toX:0,toY:0,phase:0,pendO:false},
-  cam:{x:0,y:0},parts:[],actors:[],fishing:null,time:0,slot:1,busy:0,fwT:0,snowT:0};
+  cam:{x:0,y:0},parts:[],actors:[],helper:null,fishing:null,time:0,slot:1,busy:0,fwT:0,snowT:0};
 function activeNpcs(m){return m.npcs.filter(n=>!n.when||n.when());}
-function npcAt(m,x,y){return activeNpcs(m).find(n=>n.x===x&&n.y===y)||null;}
+function npcAt(m,x,y){return activeNpcs(m).find(n=>(n.x===x&&n.y===y)||(n.mv&&n.ox===x&&n.oy===y))||null;}
+function helperAt(x,y){const H=G.helper;return!!H&&((H.x===x&&H.y===y)||(H.mv&&H.ox===x&&H.oy===y));}
 function actorAt(x,y,skip){return G.actors.find(a=>a!==skip&&((a.tx===x&&a.ty===y)||(a.moving&&a.nx===x&&a.ny===y)))||null;}
 function itemOnGround(m,x,y){
   if(m.id==='coop'){const i=S.eggs.findIndex(e=>e[0]===x&&e[1]===y);if(i>=0)return{kind:'egg',i};}
@@ -177,7 +179,7 @@ function itemOnGround(m,x,y){
   if(m.id==='town'&&S.hunt&&S.hunt.key===festKey()){const i=S.hunt.spots.findIndex(s=>!s[2]&&s[0]===x&&s[1]===y);if(i>=0)return{kind:'hunt',i};}
   return null;}
 function solidAt(m,x,y){if(x<0||y<0||x>=m.w||y>=m.h)return true;const g=m.g[y][x];if(g==='w'||g==='W')return true;
-  const o=m.grid[y][x];if(o&&o.solid&&(!o.when||o.when()))return true;if(npcAt(m,x,y))return true;return false;}
+  const o=m.grid[y][x];if(o&&o.solid&&(!o.when||o.when()))return true;if(npcAt(m,x,y)||helperAt(x,y))return true;return false;}
 function walkable(m,x,y){if(solidAt(m,x,y))return false;if(actorAt(x,y))return false;if(itemOnGround(m,x,y))return false;return true;}
 const inField=(x,y)=>x>=FIELD.x&&x<FIELD.x+FIELD.w&&y>=FIELD.y&&y<FIELD.y+FIELD.h;
 const fieldAt=(x,y)=>S.field[(y-FIELD.y)*FIELD.w+(x-FIELD.x)];
