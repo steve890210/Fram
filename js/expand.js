@@ -139,7 +139,7 @@ function vehicleDesc(v){return S.riding===v?`${VEHICLES[v].n}：按 O 下車`:`$
 function toggleRide(v,m){if(S.riding===v){S.riding=null;SND.fx('select');toast('下車了 🚶');m.draw();return;}
   if(G.map.indoor){SND.fx('error');toast('在屋子裡不能騎車喔，到外面再騎吧');return;}
   S.riding=v;SND.fx('ride');toast(`騎上 ${VEHICLES[v].n} 了！🚲`);m.draw();}
-function onMapLoad(id){if(S&&S.riding&&MAPS[id].indoor){S.riding=null;toast('進屋子了，先下車喔 🚲');}if(id==='cave')ensureMine();if(id==='east')ensureNf();}
+function onMapLoad(id){if(S&&S.riding&&MAPS[id].indoor){S.riding=null;toast('進屋子了，先下車喔 🚲');}if(id==='cave')ensureMine();if(id==='east')ensureNf();if(id==='farm')spawnHelper();}
 const costHTML=cost=>Object.entries(cost).map(([id,n])=>`${ing(id)}×${n}（${count(id)}）`).join(' ');
 
 /* ---------- 地圖 ---------- */
@@ -208,8 +208,19 @@ function buildMoreMaps(){
   addObj(mo,{k:'cave',x:7,y:1,w:5,h:4,door:[9,4]});
   for(const[x,y]of[[3,3],[5,10],[15,3],[16,10],[3,11],[13,4]])addObj(mo,{k:'rock',x,y});
   for(const[x,y]of[[2,6],[16,6],[12,11],[6,12]])tree(mo,x,y);
-  addObj(mo,{k:'sign',x:11,y:6,e:'⛏️',act:()=>toast('礦坑裡可以挖礦石喔！每天都會重新長出來 ⛏️')});
-  addObj(mo,{k:'cart',x:5,y:7});
+  addObj(mo,{k:'sign',x:11,y:6,e:'⛏️',act:()=>toast('礦坑裡可以挖礦石喔！每天都會重新長出來 ⛏️ 石頭可以拿去車行換銅礦')});
+  /* v1.3：礦山外面熱鬧一點 */
+  addObj(mo,{k:'rail',x:1,y:7,w:8,solid:false,flat:true});addObj(mo,{k:'cart',x:3,y:7});
+  addObj(mo,{k:'lamp',x:8,y:5});addObj(mo,{k:'lamp',x:10,y:5});
+  addObj(mo,{k:'orepile',x:5,y:3,act:()=>toast('礦工們挖出來的石頭堆 🪨')});
+  addObj(mo,{k:'toolrack',x:13,y:1,w:2,act:()=>toast('掛著好多把十字鎬 ⛏️ 進礦坑面對地面按 O 就能挖')});
+  for(const[x,y]of[[2,2],[17,2],[18,11],[2,9]])addObj(mo,{k:'crystal',x,y,act:()=>{toast('亮晶晶的水晶 💎 好漂亮！');addBits('#b8e6ff',x*T+16,y*T+10,8,30,50);}});
+  rectG(mo,13,9,3,2,'w');addObj(mo,{k:'bench',x:11,y:9});
+  addObj(mo,{k:'sign',x:12,y:8,e:'💧',act:()=>toast('山上流下來的清水 💧 水壺可以在這裡裝水')});
+  for(const[x,y]of[[1,12],[8,12],[15,12],[18,5]])addObj(mo,{k:'bush',x,y});
+  for(const[x,y]of[[17,4],[4,1],[16,12]])tree(mo,x,y);
+  addObj(mo,{k:'mushes',x:4,y:11,w:2,solid:false,flat:true});addObj(mo,{k:'mushes',x:16,y:8,w:2,solid:false,flat:true});addObj(mo,{k:'mushes',x:14,y:3,solid:false,flat:true});
+  addObj(mo,{k:'flowers',x:6,y:9,w:3,h:1,solid:false});addObj(mo,{k:'flowers',x:1,y:3,w:1,h:2,solid:false});
   warp(mo,19,7,'mountain',1,7,'right');
   const cv=mkRoom('cave',10,10,'C',5,['mineout',9,5],{bgm:'mountain',wall:'#6e6257'});warp(mo,9,4,'cave',cv.entry[0],cv.entry[1],'up');
   addObj(cv,{k:'torch',x:2,y:1,solid:false});addObj(cv,{k:'torch',x:7,y:1,solid:false});addObj(cv,{k:'cart',x:8,y:7});
@@ -237,14 +248,44 @@ function drawObjExtra(c,o){const x=o.x*T,y=o.y*T,w=o.w*T,h=o.h*T;
       box(c,dx-10,y+h-26,6,26,1,'#8a5a3b');box(c,dx+36,y+h-26,6,26,1,'#8a5a3b');box(c,dx-10,y+h-30,52,6,1,'#6b4428');emo(c,'⛏️',dx+16,y+h-46,13);break;}
     case 'torch':{box(c,x+14,y+12,4,12,1,'#6b4428');const fl=Math.sin(G.time*12)*1.2;ell(c,x+16,y+9,4+fl*0.3,6,'#ffb347');ell(c,x+16,y+10,2,3.5,'#fff3b0');
       c.globalAlpha=0.18;circ(c,x+16,y+10,14,'#ffb347');c.globalAlpha=1;break;}
+    case 'rail':for(let i=0;i<o.w;i++){for(let k=0;k<4;k++)box(c,x+i*T+2+k*8,y+10,4,14,1,'#7a5a3e');}line(c,x,y+13,x+w,y+13,'#9aa3ab',2);line(c,x,y+21,x+w,y+21,'#9aa3ab',2);break;
+    case 'crystal':{ell(c,x+16,y+29,11,3,'rgba(0,0,0,.15)');const g=0.5+0.5*Math.sin(G.time*2+o.x);
+      for(const[dx,hh,col]of[[-7,14,'#9fd8f5'],[0,22,'#c7ecff'],[7,12,'#b39ddb']]){c.fillStyle=col;c.beginPath();c.moveTo(x+16+dx-4,y+28);c.lineTo(x+16+dx,y+28-hh);c.lineTo(x+16+dx+4,y+28);c.closePath();c.fill();}
+      c.globalAlpha=0.25+0.3*g;circ(c,x+16,y+14,10,'#e8f7ff');c.globalAlpha=1;star(c,x+18,y+8,2+g,'#fff');break;}
+    case 'mushes':for(let i=0;i<o.w*3;i++){const mx=x+6+i*(w-12)/Math.max(1,o.w*3-1),my=y+14+hash(i,o.x)*12;box(c,mx-1.2,my,2.4,5,1,'#f3e6d0');ell(c,mx,my,4,2.8,hash(o.y,i)<0.5?'#e5534b':'#c98a4b');circ(c,mx-1.5,my-0.8,0.8,'#fff');}break;
+    case 'orepile':ell(c,x+16,y+29,13,3,'rgba(0,0,0,.15)');for(const[px,py,r,col]of[[9,24,6,'#8c8178'],[22,24,6,'#7d726a'],[15,19,7,'#a39890'],[12,13,4,'#94857a'],[20,15,3,'#c9973e']])circ(c,x+px,y+py,r,col);break;
+    case 'toolrack':box(c,x+3,y+6,w-6,4,1,'#6b4428');box(c,x+5,y+6,3,22,1,'#6b4428');box(c,x+w-8,y+6,3,22,1,'#6b4428');
+      for(let i=0;i<3;i++){const tx=x+16+i*14;line(c,tx,y+10,tx,y+26,'#8a5a3b',2);c.strokeStyle='#9aa3ab';c.lineWidth=2.5;c.beginPath();c.arc(tx,y+14,6,Math.PI*1.1,Math.PI*1.9);c.stroke();}break;
     case 'cart':ell(c,x+16,y+29,13,3,'rgba(0,0,0,.15)');box(c,x+3,y+10,26,13,2,'#7a6a5a');box(c,x+3,y+10,26,4,2,'#5c5049');circ(c,x+9,y+25,3.5,'#333');circ(c,x+23,y+25,3.5,'#333');
       for(const[px,py,col]of[[10,9,'#9c6a45'],[16,8,'#7f8a94'],[22,9,'#a7a9ac']])circ(c,x+px,y+py,3.5,col);break;
   }}
 
 /* ---------- 地圖上的動物 ---------- */
 const NB_ANIMALS={ecoop:[{t:'chicken',n:'小白'},{t:'chicken',n:'阿花'},{t:'chicken',n:'黑豆'}],ebarn:[{t:'cow',n:'大黑'},{t:'cow',n:'牛奶糖'},{t:'sheep',n:'雪球'}]};
+/* 阿福伯家每 7 天會生一隻寶寶，雞舍、牛羊屋各最多 6 隻 */
+const BABY_DAYS=7,NB_MAX=6,BIRTH_EVERY=7;
+const BABY_NAMES={chicken:['小黃','啾啾','蛋蛋','布丁','米米','咕咕','豆豆','球球'],cow:['花花','點點','奶昔','可可','嘟嘟','巧克力'],sheep:['棉花','雲朵','咩咩','毛毛','白白','棉棉']};
+const BABY_N={chicken:'小雞',cow:'小牛',sheep:'小羊'};
+function nbHerd(home){return[...NB_ANIMALS[home],...(S.nb.babies||[]).filter(b=>b.home===home)];}
+function nbBirth(){const nb=S.nb;nb.babies=nb.babies||[];if(nb.birth==null){nb.birth=S.total+BIRTH_EVERY;return null;}
+  if(S.total<nb.birth)return null;nb.birth=S.total+BIRTH_EVERY;
+  const homes=['ecoop','ebarn'].filter(h=>nbHerd(h).length<NB_MAX);if(!homes.length)return null;
+  const home=homes.length>1?(nb.lastHome==='ecoop'?'ebarn':'ecoop'):homes[0];nb.lastHome=home;
+  const t=home==='ecoop'?'chicken':(nb.babies.filter(b=>b.home==='ebarn').length%2?'sheep':'cow');
+  nb.babies.push({t,home,n:null,born:S.total,baby:true});
+  return `${t==='chicken'?'🐣':'🍼'} 阿福伯家的${home==='ecoop'?'雞舍':'牛羊屋'}生了一隻${BABY_N[t]}！快去找阿福伯，幫牠取名字吧`;}
+function unnamedBaby(){return(S.nb.babies||[]).find(b=>!b.n);}
+async function nameBaby(b,who){const used=new Set([...nbHerd('ecoop'),...nbHerd('ebarn')].map(a=>a.n));
+  const opts=BABY_NAMES[b.t].filter(n=>!used.has(n));const three=[];while(three.length<3&&opts.length)three.push(opts.splice(ri(0,opts.length-1),1)[0]);
+  await say(who,`${BABY_N[b.t]}出生了！${b.t==='chicken'?'🐣':'🍼'}
+你可以幫牠取個名字嗎？`);
+  const it=await pickMenu({title:`幫${BABY_N[b.t]}取名字`,cols:3,items:three.map(n=>({icon:b.t==='chicken'?'🐣':b.t==='cow'?'🐮':'🐑',label:n,n}))});
+  if(!it){await say(who,'沒關係，想好了再跟我說喔！');return;}
+  b.n=it.n;SND.fx('fanfare');await say(who,`「${b.n}」！好可愛的名字！
+${b.n}一定會很喜歡的 ❤️`);
+  S.nb.h=Math.min(10,S.nb.h+1);}
 function buildMoreActors(m){
-  if(NB_ANIMALS[m.id]){const tiles=freeTiles(m,'S');for(const a of NB_ANIMALS[m.id]){if(!tiles.length)break;const[x,y]=tiles.splice(ri(0,tiles.length-1),1)[0];G.actors.push(mkActor(a.t,x,y,{...a,nb:true,ready:false}));}}
+  if(NB_ANIMALS[m.id]){const tiles=freeTiles(m,'S');for(const a of nbHerd(m.id)){if(!tiles.length)break;const[x,y]=tiles.splice(ri(0,tiles.length-1),1)[0];G.actors.push(mkActor(a.t,x,y,{...a,n:a.n||BABY_N[a.t],nb:true,ready:false}));}}
   if(m.id==='east'){const tiles=freeTiles(m,'g').filter(([x,y])=>x>=9&&x<=14&&y>=8&&y<=12);if(tiles.length){const[x,y]=pick(tiles);G.actors.push(mkActor('dog',x,y,null));}}
 }
 
@@ -252,7 +293,7 @@ function buildMoreActors(m){
 function ensureNf(){if(!S.nf||S.nf.s!==S.season){const ids=Object.keys(CROPS).filter(k=>CROPS[k].s===S.season);
   S.nf={s:S.season,t:Array.from({length:NF.w*NF.h},()=>{const c=pick(ids);return{c,g:ri(0,CROPS[c].days-1),w:false};})};}}
 function ensureMine(){if(!S.mine||S.mine.day!==S.total){S.mine={day:S.total,dug:Array(DIG.w*DIG.h).fill(0),loot:Array.from({length:DIG.w*DIG.h},rollOre)};}}
-function rollOre(){const r=Math.random();return r<0.03?'ore_au':r<0.10?'ore_ag':r<0.24?'ore_cu':r<0.60?'stone':null;}
+function rollOre(){const r=Math.random();return r<0.04?'ore_au':r<0.14?'ore_ag':r<0.36?'ore_cu':r<0.56?'stone':null;}
 const inRect=(R,x,y)=>x>=R.x&&x<R.x+R.w&&y>=R.y&&y<R.y+R.h;
 function renderGroundExtra(c,m){
   if(m.id==='east'){ensureNf();for(let j=0;j<NF.h;j++)for(let i=0;i<NF.w;i++){const t=S.nf.t[j*NF.w+i];drawFieldTile(c,NF.x+i,NF.y+j,{s:1,w:t.w});}}
@@ -266,7 +307,7 @@ function renderExtra(c,m,L){
 
 /* ---------- 互動：鄰居的田、礦坑 ---------- */
 function interactExtra(m,fx,fy){
-  if(m.id==='east'&&m.g[fy][fx]==='w'){fillWater(fx,fy);return true;}
+  if((m.id==='east'||m.id==='mineout')&&m.g[fy][fx]==='w'){fillWater(fx,fy);return true;}
   if(m.id==='east'&&inRect(NF,fx,fy)){ensureNf();const t=S.nf.t[(fy-NF.y)*NF.w+(fx-NF.x)];
     if(t.g>=CROPS[t.c].days){toast(`這是阿福伯的${CROPS[t.c].n}，長好了，阿福伯明天會收成 🧺`);return true;}
     if(t.w){toast('阿福伯的菜已經澆過水了 💧');return true;}
@@ -290,7 +331,8 @@ async function nbHelp(){if(S.nb.help===S.total)return;S.nb.help=S.total;S.nb.h=M
 function feedNb(home){const k=home+'Day';if(S.nb[k]===S.total){toast(home==='coop'?'飼料已經放滿了 🌾':'牧草已經放滿了 🌾');return;}
   S.nb[k]=S.total;SND.fx('feed');addBits('#e9cf6a',G.player.px+16,G.player.py,8,30,60);flow(nbHelp);}
 function nbAdvance(){ensureNf();for(const t of S.nf.t){if(t.w||Math.random()<0.5)t.g++;if(t.g>CROPS[t.c].days){const ids=Object.keys(CROPS).filter(k=>CROPS[k].s===S.season);t.c=pick(ids);t.g=0;}t.w=false;}}
-async function afuTalk(){if(S.nb.h>=10&&!own(OF.apron)){return giftOutfit('afu',OF.apron,['你常常來幫忙，阿福伯好感謝你！🌾','這套圍裙裝送給你，以後也是小農夫了！']);}
+async function afuTalk(){const bb=unnamedBaby();if(bb)return nameBaby(bb,'afu');
+  if(S.nb.h>=10&&!own(OF.apron)){return giftOutfit('afu',OF.apron,['你常常來幫忙，阿福伯好感謝你！🌾','這套圍裙裝送給你，以後也是小農夫了！']);}
   const h=S.nb.h;await say('afu',h<3?pick(['你好呀，小朋友！我是阿福伯 👴','我的菜如果沒水了，可以幫我澆水嗎？💧','雞舍和牛羊屋的飼料槽，可以幫我放飼料喔 🌾'])
     :h<7?pick(['謝謝你常常來幫忙！😊','我家的旺財很喜歡你喔 🐕','種菜要每天澆水，菜菜才會長大喔'])
     :pick(['你真是個好孩子！❤️','以後我們來比賽誰的菜種得最好吧！🥕','有空常來玩喔！']));
@@ -325,11 +367,14 @@ async function parentTalk(id){const k=id.startsWith('yu')?'yu':'qing',P=S.pals[k
 async function bikeShop(){
   if((S.stats.ore||0)>=30&&!own(OF.miner)){await giftOutfit('bikeman',OF.miner,['你已經挖到 30 顆礦石了！好厲害 ⛏️','這套小礦工裝送給你，戴上頭燈去挖寶吧！']);}
   await say('bikeman','歡迎來到「輪輪車行」！🚲\n用礦石和錢，就能做一台車子喔！');
+  if(count('stone')>=5){const r=await ask('bikeman',`你有 ${count('stone')} 顆石頭耶！\n5 顆石頭可以跟我換 1 顆銅礦喔，要換嗎？`,['換！','不用'],1);
+    if(r===0){const max=Math.floor(count('stone')/5);const n=await pickQty('ore_cu',max,'換',`要換幾顆銅礦？（最多 ${max} 顆）`);
+      if(n){takeItem('stone',n*5);addItem('ore_cu',n);SND.fx('harvest');toast(`用 ${n*5} 顆石頭換到 銅礦×${n}！`);}}}
   UI.push(new Menu({title:'🚲 輪輪車行',cols:4,
     items:()=>Object.entries(VEHICLES).map(([id,V])=>({icon:vehicleURL(id),label:V.n,sub:S.vehicles.includes(id)?'✅ 已經有了':`${VEH_TYPE_N[V.type]}`,id,own:S.vehicles.includes(id)})),
     side:x=>{if(!x)return null;const V=VEHICLES[x.id],d=document.createElement('div');d.style.display='contents';const img=new Image();img.src=vehicleURL(x.id);img.style.width='70%';d.appendChild(img);
       const t=document.createElement('div');t.innerHTML=x.own?`${V.n}<br>✅ 已經有了<br>打開包包就能騎`:`${V.n}<br>需要：${costHTML(V.cost)}<br>${coin()}${V.money}（你有 ${S.money}）`;d.appendChild(t);return d;},
-    foot:()=>`礦石在後山左邊的礦山挖 ⛏️　·　騎上車子走路會快一點點`,
+    foot:()=>`礦石在後山左邊的礦山挖 ⛏️　·　5 顆石頭可以換 1 顆銅礦　·　騎上車子走路會快一點點`,
     onSelect:async(x,i,m)=>{const V=VEHICLES[x.id];if(x.own){toast('已經有了，打開包包選它就能騎喔 🎒');return;}
       const lack=Object.entries(V.cost).filter(([id,n])=>count(id)<n);
       if(lack.length){SND.fx('error');toast('還差：'+lack.map(([id,n])=>`${ITEMS[id].n} ${n-count(id)} 個`).join('、'));return;}
@@ -400,9 +445,8 @@ async function bdayMenu(){
 /* ---------- 每天早上 ---------- */
 function afterAdvance(rep){const X=rep.extra=rep.extra||[];
   nbAdvance();
-  const helpers=['yu','qing'].filter(k=>S.pals[k].last===S.total-1).map(k=>NPCS[k].n);
-  if(helpers.length){let n=0;for(const t of S.field)if(t.c&&!t.r&&!t.w){t.w=true;n++;}
-    X.push(n?`💧 ${helpers.join('和')}一早來幫你把 ${n} 棵菜澆好水了！`:`${helpers.join('和')}一早來看你的田 👋`);}
+  const hk=pickHelper();if(hk)X.push(`💧 ${NPCS[hk].n}說今天會來農場幫你澆水喔！去田邊看看吧`);
+  const bb=nbBirth();if(bb)X.push(bb);
   const f=festToday(),key=festKey();
   if(f==='newyear'&&!S.fest[key+'am']){S.fest[key+'am']=1;S.money+=20;X.push(`🧧 新年快樂！爸爸媽媽給你紅包 ${coin()}20`);if(grant(OF.tang))X.push('還有一套「新年紅色唐裝」，在衣櫃裡喔 👕');}
   if(f==='xmas'&&!S.fest[key+'am']){S.fest[key+'am']=1;addItem('cake');X.push('🎄 聖誕快樂！床邊有聖誕禮物：蛋糕 🍰');if(grant(OF.santa))X.push('還有一套「聖誕紅帽裝」，在衣櫃裡喔 🎅');}
@@ -413,7 +457,7 @@ function afterAdvance(rep){const X=rep.extra=rep.extra||[];
 }
 
 /* ---------- 選擇數量 ---------- */
-async function pickQty(id,max,verb){if(!max)return 0;if(max===1)return 1;
+async function pickQty(id,max,verb,title){if(!max)return 0;if(max===1)return 1;
   const opts=[...new Set([1,max>=5?5:0,max>=4?Math.floor(max/2):0,max].filter(Boolean))].sort((a,b)=>a-b);
-  const it=await pickMenu({title:`${ITEMS[id].n}（有 ${max} 個）要${verb}幾個？`,cols:opts.length,items:opts.map(n=>({icon:'',label:n===max?`全部 ${n} 個`:(n===Math.floor(max/2)&&n>1)?`一半 ${n} 個`:`${n} 個`,n}))});
+  const it=await pickMenu({title:title||`${ITEMS[id].n}（有 ${max} 個）要${verb}幾個？`,cols:opts.length,items:opts.map(n=>({icon:'',label:n===max?`全部 ${n} 個`:(n===Math.floor(max/2)&&n>1)?`一半 ${n} 個`:`${n} 個`,n}))});
   return it?it.n:0;}

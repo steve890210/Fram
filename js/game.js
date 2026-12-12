@@ -212,7 +212,7 @@ function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose
 
 /* ================= 地圖切換 ================= */
 function loadMap(id,tx,ty,face){G.map=MAPS[id];const p=G.player;Object.assign(p,{tx,ty,px:tx*T,py:ty*T,face:face||p.face,moving:false,pendO:false});
-  S.map=id;G.fishing=null;G.parts=[];if(id==='town')ensureHunt();if(typeof onMapLoad==='function')onMapLoad(id);buildActors();let t=G.map.bgm;if(id==='town'&&festToday())t='fest';SND.play(t);snapCam();}
+  S.map=id;G.fishing=null;G.parts=[];G.helper=null;if(id==='town')ensureHunt();if(typeof onMapLoad==='function')onMapLoad(id);buildActors();let t=G.map.bgm;if(id==='town'&&festToday())t='fest';SND.play(t);snapCam();}
 async function doWarp(w){G.busy++;if(G.map.indoor||MAPS[w.to].indoor)SND.fx('door');await fadeTo(1,0.18);loadMap(w.to,w.tx,w.ty,w.face);await wait(60);await fadeTo(0,0.22);G.busy--;}
 function snapCam(){const m=G.map,p=G.player,vw=VW*T,vh=VH*T,mw=m.w*T,mh=m.h*T;
   G.cam.x=mw<=vw?(mw-vw)/2:clamp(p.px+16-vw/2,0,mw-vw);G.cam.y=mh<=vh?(mh-vh)/2:clamp(p.py+16-vh/2,0,mh-vh);}
@@ -234,6 +234,7 @@ function updatePlayer(dt){const p=G.player;
 async function interact(){
   const p=G.player,m=G.map,[dx,dy]=DIRV[p.face],fx=p.tx+dx,fy=p.ty+dy;
   if(fx<0||fy<0||fx>=m.w||fy>=m.h)return;
+  if(helperAt(fx,fy)){G.helper.face=OPP[p.face];return talkHelper();}
   const n=npcAt(m,fx,fy);if(n){n.face=OPP[p.face];return talk(n);}
   const a=actorAt(fx,fy);if(a)return actorAct(a);
   const gi=itemOnGround(m,fx,fy);if(gi)return pickGround(gi,fx,fy);
@@ -512,7 +513,8 @@ function render(){
   const L=[];
   for(const o of m.objs){if(o.when&&!o.when())continue;L.push({y:o.flat?-1:(o.y+o.h)*T,d:()=>drawObj(c,o)});}
   if(m.id==='farm'&&S)S.field.forEach((t,i)=>{if(t.c||t.s===2){const fx=FIELD.x+i%FIELD.w,fy=FIELD.y+Math.floor(i/FIELD.w);L.push({y:(fy+1)*T-2,d:()=>drawCrop(c,fx,fy,t)});}});
-  for(const n of activeNpcs(m))L.push({y:(n.y+1)*T,d:()=>drawChar(c,n.x*T+16,n.y*T+30,NPCS[n.id].look,n.face,0,false)});
+  for(const n of activeNpcs(m))L.push({y:npcSortY(n),d:()=>drawNpc(c,n)});
+  if(G.helper){const H=G.helper;L.push({y:helperDrawPos(H)[1]+T,d:()=>drawHelper(c,H)});}
   for(const a of G.actors)L.push({y:a.py+T,d:()=>drawActor(c,a)});
   if(S&&m.id==='coop')for(const e of S.eggs)L.push({y:(e[1]+1)*T-4,d:()=>drawEgg(c,e[0]*T+16,e[1]*T+24)});
   if(S&&m.id==='mountain')for(const fr of S.forage)L.push({y:(fr.y+1)*T-4,d:()=>{ell(c,fr.x*T+16,fr.y*T+27,8,3,'rgba(0,0,0,.15)');drawItem(c,fr.id,fr.x*T+16,fr.y*T+16+Math.sin(G.time*2+fr.x)*1.5,20);}});
@@ -543,7 +545,8 @@ function drawKite(c,x,y,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y-12);c.li
   line(c,x,y-12,x,y+12,'rgba(255,255,255,.6)',1);line(c,x-9,y,x+9,y,'rgba(255,255,255,.6)',1);
   c.strokeStyle='rgba(80,60,40,.6)';c.lineWidth=1;c.beginPath();c.moveTo(x,y+12);for(let k=1;k<=4;k++)c.lineTo(x+Math.sin(G.time*3+k)*4,y+12+k*6);c.stroke();
   for(let k=1;k<=3;k++)ell(c,x+Math.sin(G.time*3+k*1.3)*4,y+12+k*7,2.2,1.2,'#fff');}
-function drawActor(c,a){drawAnimal(c,a.t,a.px+16,a.py+28,a.flip,a.ph,a.moving,a.ref,a.col);
+function drawActor(c,a){if(a.ref&&a.ref.baby&&S.total-a.ref.born<BABY_DAYS){c.save();c.translate(a.px+16,a.py+28);c.scale(0.62,0.62);drawAnimal(c,a.t,0,0,a.flip,a.ph,a.moving,a.ref,a.col);c.restore();}
+  else drawAnimal(c,a.t,a.px+16,a.py+28,a.flip,a.ph,a.moving,a.ref,a.col);
   if(a.ref&&a.ref.ready){const bx=a.px+16,by=a.py-10+Math.sin(G.time*4)*1.5;circ(c,bx,by,8,'#fff');c.fillStyle='#fff';c.beginPath();c.moveTo(bx-3,by+6);c.lineTo(bx+3,by+6);c.lineTo(bx,by+10);c.fill();
     if(a.t==='cow')emo(c,'🥛',bx,by,10);else drawItem(c,'wool',bx,by,13);}}
 function drawEgg(c,x,y){ell(c,x,y+3,5,2,'rgba(0,0,0,.15)');ell(c,x,y-2,4.4,5.5,'#fff7e8');ell(c,x-1.3,y-3.6,1.3,1.9,'#fff');}
@@ -579,7 +582,7 @@ function route(b){const top=UI.top;if(top){if(b==='MENU'&&!(top instanceof Menu)
   else if(b==='X'){SND.fx('select');openBag();}}
 function step(dt){menuRepeat(dt);const q=Input.q.splice(0);for(const b of q)route(b);
   if(G.mode==='title'){const m=G.map;G.cam.x=(Math.sin(G.time*0.07)*0.5+0.5)*(m.w*T-VW*T);G.cam.y=(m.h*T-VH*T)*0.45;return;}
-  if(G.mode!=='game')return;updatePlayer(dt);updActors(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
+  if(G.mode!=='game')return;updatePlayer(dt);updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
 let last=performance.now();
 /* ================= PS5 手把（Gamepad API，標準按鍵配置） =================
    ○＝O 確認　✕＝X 取消　OPTIONS／觸控板＝主選單　十字鍵或左類比搖桿＝走路 */
