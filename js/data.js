@@ -224,6 +224,9 @@ const SND={ctx:null,mg:null,sg:null,music:true,sfx:true,track:null,step:0,nextT:
       case 'firework':n(.7,500,.4,.18);t(200,60,.4,'sine',.1);break;
       case 'feed':n(.25,2400,.8,.35);t(600,800,.1,'triangle',.15,.1);break;
       case 'snow':n(.2,700,.8,.5);break;
+      case 'bark':t(520,300,.09,'square',.08);t(560,320,.1,'square',.08,.14);break;
+      case 'dig':n(.12,180,1.5,.9);t(90,60,.12,'sine',.35);n(.08,1400,2,.25,.08);break;
+      case 'ride':t(880,0,.05,'triangle',.18);t(1175,0,.08,'triangle',.18,.06);break;
     }
   }
 };
