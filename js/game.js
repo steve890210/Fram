@@ -117,12 +117,12 @@ class StoreBox{
 /* ================= 標題與角色選擇 ================= */
 class TitleScreen{
   mount(){this.sel=0;this.el=document.createElement('div');this.el.id='title';uiRoot().appendChild(this.el);this.draw();}
-  get opts(){return['🌱 開始新遊戲','📂 讀取存檔',...(window.UPDATE_READY?['🆕 更新到新版本']:[])];}
+  get opts(){return['🌱 開始新遊戲','📂 讀取存檔','☁️ 雲端存檔',...(window.UPDATE_READY?['🆕 更新到新版本']:[])];}
   draw(){const opts=this.opts;
     this.el.innerHTML=`<div class="logo">小小農場<small>種菜・養動物・去釣魚</small></div><div class="tmenu">${opts.map((o,i)=>`<div class="tbtn${i===this.sel?' sel':''}" data-i="${i}">${o}</div>`).join('')}</div><div class="tnote">↑↓ 選擇，按 O（Z 鍵）開始 · 有音樂喔 🎵</div><div class="tver">版本 ${GAME_VERSION}${window.UPDATE_READY?'　·　有新版本可以更新 🆕':''}</div>`;
     this.el.querySelectorAll('.tbtn').forEach(e=>e.addEventListener('pointerdown',ev=>{ev.preventDefault();this.sel=+e.dataset.i;this.input('O');}));}
   input(b){const n=this.opts.length;if(b==='up'||b==='down'){this.sel=(this.sel+(b==='up'?n-1:1))%n;SND.fx('move');this.draw();}
-    else if(b==='O'){SND.fx('confirm');SND.play('title');if(this.sel===0)newGameFlow();else if(this.sel===1)slotMenu('load');else applyUpdate();}}
+    else if(b==='O'){SND.fx('confirm');SND.play('title');if(this.sel===0)newGameFlow();else if(this.sel===1)slotMenu('load');else if(this.sel===2)cloudMenu();else applyUpdate();}}
   unmount(){this.el.remove();}
 }
 class GenderScreen{
@@ -140,7 +140,7 @@ const SLOT_KEY=i=>'xiaonong_slot_'+i;
 function readSlot(i){const d=store.get(SLOT_KEY(i));return d&&d.v?d:null;}
 function slotDesc(d){return `${d.gender==='boy'?'👦':'👧'} 第${d.year}年 ${SEASON_EMOJI[d.season]}${SEASON_SHORT[d.season]} ${d.day}日　${coin()}${d.money}`;}
 function snapshotState(){const p=G.player;S.map=G.map.id;S.x=p.moving?p.toX:p.tx;S.y=p.moving?p.toY:p.ty;S.face=p.face;return JSON.parse(JSON.stringify(S));}
-function saveSlot(i){const d=snapshotState();d.savedAt=Date.now();const ok=store.set(SLOT_KEY(i),d);if(ok)G.slot=i;return ok;}
+function saveSlot(i){const d=snapshotState();d.savedAt=Date.now();const ok=store.set(SLOT_KEY(i),d);if(ok){G.slot=i;if(window.Cloud)Cloud.autoUpload(i,d);}return ok;}
 function slotItems(mode){return[1,2,3].map(i=>{const d=readSlot(i);return{icon:d?charURL(playerLook(d.gender,d.outfit||0),'down'):'📄',
   label:`存檔 ${i}`+(i===G.slot&&G.mode==='game'?'（現在玩的）':''),sub:d?slotDesc(d):'（空的）',i,d,dis:mode==='load'&&!d};});}
 function newGameFlow(){UI.push(new Menu({title:'🌱 選一個存檔位置',cols:1,items:()=>slotItems('new'),onSelect:async(x)=>{
@@ -199,12 +199,12 @@ class BackupScreen{
 }
 
 /* ================= 主選單 ================= */
-function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:3,menuClose:true,items:()=>[
-  {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},
+function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose:true,items:()=>[
+  {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
   {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
-  foot:()=>`現在玩的是 存檔 ${G.slot}　·　睡覺時會自動存檔　·　版本 ${GAME_VERSION}`,
+  foot:()=>`現在玩的是 存檔 ${G.slot}　·　睡覺時會自動存檔${window.Cloud&&Cloud.user?'（☁️ 也會上傳雲端）':''}　·　版本 ${GAME_VERSION}`,
   onSelect:async(x,i,m)=>{switch(x.k){
-    case 'go':m.close();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;
+    case 'go':m.close();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
     case 'mus':SND.music=!SND.music;saveSettings();m.draw();break;case 'sfx':SND.sfx=!SND.sfx;saveSettings();m.draw();SND.fx('confirm');break;
     case 'exit':{const r=await ask(null,'要離開遊戲，回到標題畫面嗎？',['存檔再離開','直接離開','取消'],2);
       if(r===0){if(!saveSlot(G.slot))toast('存檔失敗：這個瀏覽器不能存資料');}if(r===0||r===1){await fadeTo(1,0.3);showTitle();fadeTo(0,0.4);}break;}}}}));}
