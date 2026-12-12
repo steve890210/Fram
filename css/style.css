@@ -137,3 +137,10 @@ img.ii{width:1.4em;height:1.4em;vertical-align:-.35em}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tver{font-size:.75em;color:var(--pad);opacity:.75}
 #ver{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));font-size:11px;opacity:.6;pointer-events:none}
+.login{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center}
+.login p{margin:0;line-height:1.6}
+.gbtn{display:flex;align-items:center;gap:.6em;padding:.7em 1.6em;border-radius:999px;border:2px solid var(--pad);background:#fff;color:var(--ink);font:700 1.2em var(--font-ui);cursor:pointer;box-shadow:0 4px 0 rgba(31,59,51,.2)}
+.gbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(31,59,51,.2)}
+.gbtn .g{font-family:Arial,sans-serif;font-weight:700;color:#4285f4;font-size:1.15em}
+.lmsg{min-height:1.6em;font-size:.92em}
+.lmsg.err{color:#c0392b}
