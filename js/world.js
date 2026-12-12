@@ -116,6 +116,7 @@ function buildMaps(){
   warp(mt,11,0,'farm',11,16,'up');warp(mt,12,0,'farm',12,16,'up');
   warp(f,11,17,'mountain',11,1,'down');warp(f,12,17,'mountain',12,1,'down');
   Object.assign(MAPS,{farm:f,house:hs,coop:cp,barn:bn,town:tw,mountain:mt});
+  if(typeof buildMoreMaps==='function')buildMoreMaps();
   for(const m of Object.values(MAPS))finalize(m);
 }
 
@@ -125,10 +126,11 @@ function newState(gender){
   const s={v:1,gender,outfit:0,owned:[0],money:20,year:1,season:0,day:1,total:1,bag:{},box:{},water:WATER_MAX,
     field:Array.from({length:FIELD.w*FIELD.h},()=>({s:0,c:null,g:0,w:false,r:false})),animals:[],eggs:[],coopFed:false,barnFed:false,ship:{},
     stats:{harv:0,fish:0},seen:{crop:{},fish:{},animal:{}},rubbings:[],friend:{h:0,last:0},
-    tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up'};
+    tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up',
+    vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{}};
   spawnForage(s);return s;}
 function normalize(d){const base=newState(d.gender||'boy');const s=Object.assign(base,d);
-  s.tut=Object.assign(base.tut,d.tut||{});s.stats=Object.assign({harv:0,fish:0},d.stats||{});s.seen=Object.assign({crop:{},fish:{},animal:{}},d.seen||{});
+  s.tut=Object.assign(base.tut,d.tut||{});s.stats=Object.assign({harv:0,fish:0,ore:0},d.stats||{});s.nb=Object.assign(base.nb,d.nb||{});s.pals=Object.assign(base.pals,d.pals||{});s.seen=Object.assign({crop:{},fish:{},animal:{}},d.seen||{});
   if(!MAPS[s.map]){s.map='house';s.x=3;s.y=4;}return s;}
 const festToday=()=>S?((FEST[S.season]||{})[S.day]||null):null;
 const festKey=()=>S?`${S.year}-${S.season}-${S.day}`:'';
@@ -160,7 +162,7 @@ function advanceDay(){
   if(S.day>30){S.day=1;S.season=(S.season+1)%4;if(S.season===0)S.year++;rep.newSeason=true;
     for(const t of S.field){if(t.c){if(t.r){rep.auto+=CROPS[t.c].price;t.c=null;t.r=false;t.g=0;}else{t.c=null;t.g=0;t.s=2;rep.withered++;}}}
     S.money+=rep.auto;}
-  S.snow=0;spawnForage(S);return rep;
+  S.snow=0;spawnForage(S);if(typeof afterAdvance==='function')afterAdvance(rep);return rep;
 }
 
 /* ================= 執行中的世界 ================= */
@@ -187,8 +189,9 @@ function buildActors(){G.actors=[];const m=G.map;
     for(const a of S.animals){if(ANIMALS[a.t].home!==m.id||!tiles.length)continue;const[x,y]=tiles.splice(ri(0,tiles.length-1),1)[0];G.actors.push(mkActor(a.t,x,y,a));}}
   if(m.id==='mountain'){const tiles=freeTiles(m,'g').filter(([x,y])=>y>=3&&!itemOnGround(m,x,y));
     for(const t of['rabbit','rabbit','squirrel','bird','bird']){if(S.season===3&&t==='bird')continue;if(!tiles.length)break;const[x,y]=tiles.splice(ri(0,tiles.length-1),1)[0];G.actors.push(mkActor(t,x,y,null));}}
+  if(typeof buildMoreActors==='function')buildMoreActors(m);
 }
-function actorCanGo(m,a,x,y){if(x<1||y<1||x>=m.w-1||y>=m.h-1)return false;const want=(m.id==='mountain')?'g':'S';if(m.g[y][x]!==want)return false;
+function actorCanGo(m,a,x,y){if(x<1||y<1||x>=m.w-1||y>=m.h-1)return false;const want=(m.id==='mountain'||m.id==='east')?'g':'S';if(m.g[y][x]!==want)return false;
   if(m.grid[y][x]||m.warps[x+','+y])return false;if(m.entry&&x===m.entry[0]&&y===m.entry[1])return false;
   const p=G.player;if((p.tx===x&&p.ty===y)||(p.moving&&p.toX===x&&p.toY===y))return false;
   if(actorAt(x,y,a)||itemOnGround(m,x,y)||npcAt(m,x,y))return false;return true;}
@@ -205,7 +208,7 @@ function addFirework(x,y){const col=pick(['#ff6b6b','#ffd166','#7bdff2','#b28dff
   for(let i=0;i<30;i++){const a=i/30*Math.PI*2,sp=rnd(40,70);G.parts.push({k:'bit',col,x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,g:30,life:rnd(0.9,1.4),max:1.4,r:1.8,glow:true});}SND.fx('firework');}
 function updParts(dt){for(const p of G.parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;}G.parts=G.parts.filter(p=>p.life>0);}
 function festFx(dt){const m=G.map,f=festToday();
-  if(m.id==='town'&&f==='fire'){G.fwT-=dt;if(G.fwT<=0){G.fwT=rnd(0.7,1.5);addFirework(G.cam.x+rnd(60,VW*T-60),G.cam.y+rnd(30,140));}}
+  if(m.id==='town'&&(f==='fire'||f==='nye')){G.fwT-=dt;if(G.fwT<=0){G.fwT=rnd(0.7,1.5);addFirework(G.cam.x+rnd(60,VW*T-60),G.cam.y+rnd(30,140));}}
   if(!m.indoor&&(S.season===3||(m.id==='town'&&f==='flower'))){G.snowT-=dt;if(G.snowT<=0){G.snowT=S.season===3?0.12:0.3;
     const petal=S.season!==3;G.parts.push({k:'bit',col:petal?pick(['#ffc4dc','#ffe08a','#fff']):'#ffffff',x:G.cam.x+rnd(0,VW*T),y:G.cam.y-4,vx:rnd(-10,10),vy:rnd(14,26),g:0,life:7,max:7,r:petal?2.2:rnd(1.2,2.2),flake:true});}}
 }
