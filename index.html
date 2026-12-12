@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>小小農場</title>
+<meta name="description" content="給 4～6 歲小朋友的農場小遊戲：種菜、養動物、釣魚、過節日。">
+<meta name="theme-color" content="#bfe3d0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小小農場">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div class="side">
+    <div id="dpad" aria-label="方向鍵"><div class="hub"></div><div class="arm u">▲</div><div class="arm d">▼</div><div class="arm l">◀</div><div class="arm r">▶</div></div>
+    <div class="keyhint">鍵盤<br><b>↑</b><b>↓</b><b>←</b><b>→</b><br>走路・選擇</div>
+  </div>
+  <div id="center">
+    <div id="screen">
+      <canvas id="cv"></canvas>
+      <div id="ui"><div id="hud"></div></div>
+      <button id="menuBtn" aria-label="主選單" tabindex="-1" hidden>☰</button>
+      <div id="fade"></div>
+    </div>
+  </div>
+  <div class="side">
+    <div id="abtn"><button class="btn" id="bX" aria-label="X 取消" tabindex="-1">X</button><button class="btn" id="bO" aria-label="O 確認（Z 鍵）" tabindex="-1">O<small>Z 鍵</small></button></div>
+    <div class="keyhint">O 確認：<b>Z</b>/<b>Ctrl</b><br>X 取消：<b>X</b>/<b>Alt</b><br>選單：<b>Esc</b></div>
+    <div class="keyhint" id="padhint" hidden>🎮 手把已連接<br><b>○</b> 確認　<b>✕</b> 取消<br><b>OPTIONS</b> 選單</div>
+  </div>
+</div>
+<div id="rotate"><div class="ph">📱</div><div>請把平板轉成橫的再玩喔！</div></div>
+<div id="ver"></div>
+<script src="js/version.js"></script>
+<script src="js/data.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>

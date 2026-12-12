@@ -1,0 +1,16 @@
+{
+  "name": "小小農場",
+  "short_name": "小小農場",
+  "description": "給 4～6 歲小朋友的農場小遊戲",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#bfe3d0",
+  "theme_color": "#bfe3d0",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
