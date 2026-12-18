@@ -230,8 +230,8 @@ const SND={ctx:null,mg:null,sg:null,music:true,sfx:true,track:null,step:0,nextT:
     }
   }
 };
-function loadSettings(){const s=store.get('xiaonong_settings');if(s){SND.music=s.music!==false;SND.sfx=s.sfx!==false;if(typeof DAY_LENS!=='undefined'&&DAY_LENS.includes(s.dayLen))DAY_LEN=s.dayLen;}}
-function saveSettings(){store.set('xiaonong_settings',{music:SND.music,sfx:SND.sfx,dayLen:typeof DAY_LEN!=='undefined'?DAY_LEN:20});SND.apply();}
+function loadSettings(){const s=store.get('xiaonong_settings');if(s){SND.music=s.music!==false;SND.sfx=s.sfx!==false;if(typeof DAY_LENS!=='undefined'&&DAY_LENS.includes(s.dayLen))DAY_LEN=s.dayLen;if(s.view3d&&typeof R3!=='undefined'){R3.on=true;r3Load();}}}
+function saveSettings(){store.set('xiaonong_settings',{music:SND.music,sfx:SND.sfx,dayLen:typeof DAY_LEN!=='undefined'?DAY_LEN:20,view3d:typeof R3!=='undefined'&&R3.on});SND.apply();}
 
 /* ================= 輸入：鍵盤＋觸控 ================= */
 const Input={held:{up:0,down:0,left:0,right:0},order:[],q:[],
