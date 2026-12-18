@@ -21,7 +21,8 @@ async function autoSleep(){await say(null,'好睏喔…😴\n眼睛快要睜不�
 function dayPart(t){t=t==null?DAY_START:t;
   return t<11*60?['🌅','早上']:t<13*60?['☀️','中午']:t<17*60?['🌤️','下午']:t<19*60?['🌇','傍晚']:['🌙','晚上'];}
 function clockChip(){const t=S.clock==null?DAY_START:S.clock,[e,n]=dayPart(t),k=Math.round((t-DAY_START)/(DAY_END-DAY_START)*100);
-  return `<div class="chip tclock">${e} ${n}<span class="tbar"><i style="width:${k}%"></i></span></div>`;}
+  const hh=Math.floor(t/60),mm=Math.floor(t%60/10)*10,h12=(hh+11)%12+1;
+  return `<div class="chip tclock">${e} ${n} <b class="tnum">${h12}:${String(mm).padStart(2,'0')}</b></div>`;}
 /* 天色：依照時間在畫面上蓋一層顏色，晚上窗戶和路燈會亮 */
 const SKY_KEYS=[[DAY_START,[255,170,110,0.18]],[8*60,[255,220,170,0]],[15*60,[255,200,120,0]],[17*60,[255,160,80,0.16]],[18.5*60,[200,90,110,0.26]],[20*60,[30,40,110,0.42]],[DAY_END,[20,25,80,0.52]]];
 function skyTint(t){for(let i=1;i<SKY_KEYS.length;i++){const[t1,c1]=SKY_KEYS[i];if(t<=t1){const[t0,c0]=SKY_KEYS[i-1],k=clamp((t-t0)/(t1-t0),0,1);return c0.map((v,j)=>v+(c1[j]-v)*k);}}return SKY_KEYS[SKY_KEYS.length-1][1];}

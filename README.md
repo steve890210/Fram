@@ -61,6 +61,8 @@
 | `js/expand.js` | v1.2 擴充：新地圖、車子、挖礦、同學與鄰居、生日、現實節日、新衣服、新種子、新食譜、選擇數量 |
 | `js/life.js` | v1.3：村民會散步、朋友走路來幫忙澆水 |
 | `js/clock.js` | v1.4：時間系統（一天約 20 分鐘、天色變化、晚上提醒與自動睡覺） |
+| `js/r3d.js` | v1.5：3D 畫面（three.js，目前做好農場；主選單「畫面：2D／3D」切換） |
+| `js/lib/three.min.js` | three.js r159（MIT 授權，見 three.LICENSE），開 3D 時才載入 |
 | `js/cloud.js` | Google 雲端存檔（Firebase） |
 | `js/game.js` | 選單、對話、互動、商店、節日、主迴圈 |
 | `js/pwa.js` | 離線功能與更新提示 |

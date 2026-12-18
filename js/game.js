@@ -202,11 +202,11 @@ class BackupScreen{
 /* ================= 主選單 ================= */
 function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose:true,items:()=>[
   {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
-  {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'⏰',label:`一天：${DAY_LEN} 分鐘`,k:'day'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
+  {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'⏰',label:`一天：${DAY_LEN} 分鐘`,k:'day'},{icon:'🧊',label:`畫面：${R3.on?'3D':'2D'}`,k:'v3d'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
   foot:()=>`現在玩的是 存檔 ${G.slot}　·　睡覺時會自動存檔${window.Cloud&&Cloud.user?'（☁️ 也會上傳雲端）':''}　·　版本 ${GAME_VERSION}`,
   onSelect:async(x,i,m)=>{switch(x.k){
     case 'go':m.close();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
-    case 'day':dayLenNext();m.draw();toast(`遊戲裡的一天，現在大約是 ${DAY_LEN} 分鐘 ⏰`);break;case 'mus':SND.music=!SND.music;saveSettings();m.draw();break;case 'sfx':SND.sfx=!SND.sfx;saveSettings();m.draw();SND.fx('confirm');break;
+    case 'v3d':await r3Toggle();m.draw();break;case 'day':dayLenNext();m.draw();toast(`遊戲裡的一天，現在大約是 ${DAY_LEN} 分鐘 ⏰`);break;case 'mus':SND.music=!SND.music;saveSettings();m.draw();break;case 'sfx':SND.sfx=!SND.sfx;saveSettings();m.draw();SND.fx('confirm');break;
     case 'exit':{const r=await ask(null,'要離開遊戲，回到標題畫面嗎？',['存檔再離開','直接離開','取消'],2);
       if(r===0){if(!saveSlot(G.slot))toast('存檔失敗：這個瀏覽器不能存資料');}if(r===0||r===1){await fadeTo(1,0.3);showTitle();fadeTo(0,0.4);}break;}}}}));}
 
@@ -503,6 +503,7 @@ function guideTarget(){const t=S.tut,id=G.map.id,door=[5,8,10];
 /* ================= 繪製畫面 ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');
 function render(){
+  if(typeof r3Want==='function'){if(r3Want()){r3Frame(ctx);return;}r3Hide();}
   const c=ctx,k=cv.width/(VW*T),m=G.map;c.setTransform(1,0,0,1,0,0);c.fillStyle=m&&m.indoor?'#2b1e16':'#3d6e46';c.fillRect(0,0,cv.width,cv.height);if(!m)return;
   const cx=G.cam.x,cy=G.cam.y;c.setTransform(k,0,0,k,-cx*k,-cy*k);
   const x0=Math.max(0,Math.floor(cx/T)),y0=Math.max(0,Math.floor(cy/T)),x1=Math.min(m.w-1,Math.ceil((cx+VW*T)/T)),y1=Math.min(m.h-1,Math.ceil((cy+VH*T)/T));
@@ -607,7 +608,7 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;G.time+=dt;
 /* ================= 畫面大小 ================= */
 function fit(){const ce=$('#center'),W=ce.clientWidth-14,H=ce.clientHeight-18,ar=VW/VH;let w=Math.max(160,Math.min(W,H*ar)),h=w/ar;w=Math.floor(w);h=Math.floor(h);
   const sc=$('#screen');sc.style.width=w+'px';sc.style.height=h+'px';sc.style.setProperty('--u',(w/100)+'px');
-  const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);if(typeof r3Resize==='function')r3Resize();}
 addEventListener('resize',fit);
 
 /* ================= 觸控按鈕 ================= */
