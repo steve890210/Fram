@@ -202,7 +202,7 @@ class BackupScreen{
 /* ================= 主選單 ================= */
 function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose:true,items:()=>[
   {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
-  {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'⏰',label:`一天：${DAY_LEN} 分鐘`,k:'day'},{icon:'🧊',label:`畫面：${R3.on?'3D':'2D'}`,k:'v3d'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
+  {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'⏰',label:`一天：${DAY_LEN} 分鐘`,k:'day'},{icon:'🧊',label:`畫面：${r3Label()}`,k:'v3d'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
   foot:()=>`現在玩的是 存檔 ${G.slot}　·　睡覺時會自動存檔${window.Cloud&&Cloud.user?'（☁️ 也會上傳雲端）':''}　·　版本 ${GAME_VERSION}`,
   onSelect:async(x,i,m)=>{switch(x.k){
     case 'go':m.close();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
@@ -559,12 +559,14 @@ function drawFishing(c){const f=G.fishing,p=G.player,[dx,dy]=DIRV[p.face];const 
   if(f.ph!=='cast'){c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=1;c.beginPath();c.ellipse(bx,f.y*T+19,6+Math.sin(G.time*3)*1.5,2.5,0,0,Math.PI*2);c.stroke();}
   circ(c,bx,by,3.2,'#fff');c.fillStyle='#e5534b';c.beginPath();c.arc(bx,by,3.2,Math.PI,0);c.fill();
   if(bite)emo(c,'❗',p.px+16,p.py-8+Math.sin(G.time*16)*2,18);}
+const FEST_DECO={harvest:'🎃',melon:'🍉',tangyuan:'🏮',fish:'🎏',moon:'🏮',dragon:'🐲',xmas:'🎄',halloween:'🎃',newyear:'🧧',children:'🎈',thanks:'🦃',nye:'🎉',mother:'💐',father:'👔'},FEST_DECO_AT=[[8,8],[17,8],[8,12],[17,12],[11,12],[14,12]];
+function festFlowers(c){for(let i=0;i<34;i++){const x=8*T+hash(i,3)*10*T,y=8*T+hash(4,i)*5*T;if(x>11.8*T&&x<14.2*T&&y>8.8*T&&y<11.2*T)continue;
+    const col=['#ff7aa2','#ffd166','#ffffff','#b28dff'][i%4];for(let k=0;k<5;k++){const a=k/5*Math.PI*2;circ(c,x+Math.cos(a)*2.6,y+Math.sin(a)*2.6,2,col);}circ(c,x,y,1.4,'#f59e0b');}}
 function drawFestDecor(c,f){const cols=['#ff6b6b','#ffd166','#7bdff2','#9ef01a','#b28dff'];
   c.strokeStyle='#6b4a33';c.lineWidth=1;c.beginPath();c.moveTo(8*T+16,7*T-2);c.quadraticCurveTo(13*T,7*T+10,17*T+16,7*T-2);c.stroke();
   for(let i=0;i<12;i++){const t=(i+0.5)/12,x=lerp(8*T+16,17*T+16,t),y=7*T-2+Math.sin(t*Math.PI)*6;c.fillStyle=cols[i%5];c.beginPath();c.moveTo(x-4,y);c.lineTo(x+4,y);c.lineTo(x,y+8);c.closePath();c.fill();}
-  if(f==='flower')for(let i=0;i<34;i++){const x=8*T+hash(i,3)*10*T,y=8*T+hash(4,i)*5*T;if(x>11.8*T&&x<14.2*T&&y>8.8*T&&y<11.2*T)continue;
-    const col=['#ff7aa2','#ffd166','#ffffff','#b28dff'][i%4];for(let k=0;k<5;k++){const a=k/5*Math.PI*2;circ(c,x+Math.cos(a)*2.6,y+Math.sin(a)*2.6,2,col);}circ(c,x,y,1.4,'#f59e0b');}
-  const DECO={harvest:'🎃',melon:'🍉',tangyuan:'🏮',fish:'🎏',moon:'🏮',dragon:'🐲',xmas:'🎄',halloween:'🎃',newyear:'🧧',children:'🎈',thanks:'🦃',nye:'🎉',mother:'💐',father:'👔'}[f];if(DECO)for(const[x,y]of[[8,8],[17,8],[8,12],[17,12],[11,12],[14,12]])emo(c,DECO,x*T+16,y*T+18,18);
+  if(f==='flower')festFlowers(c);
+  const DECO=FEST_DECO[f];if(DECO)for(const[x,y]of FEST_DECO_AT)emo(c,DECO,x*T+16,y*T+18,18);
 }
 
 /* ================= HUD ================= */
