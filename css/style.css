@@ -43,6 +43,7 @@ body{margin:0;background:var(--console);color:var(--ink);font-family:var(--font-
 /* HUD */
 #hud{position:absolute;left:calc(var(--u) * 1.6);top:calc(var(--u) * 1.6);right:calc(var(--u) * 10);display:flex;gap:calc(var(--u) * 1);flex-wrap:wrap;pointer-events:none}
 .chip{display:flex;align-items:center;gap:.3em;padding:.15em .7em;border-radius:999px;background:rgba(255,250,240,.94);border:2px solid var(--pad);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,calc(var(--u) * 2.7),22px)}
+.tbar{display:inline-block;width:3.2em;height:.5em;border-radius:99px;background:#e6dccb;overflow:hidden;margin-left:.2em}.tbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb15c,#ffd166 40%,#ff8a5c 75%,#5b5fc7);border-radius:99px}
 img.coin{width:1.15em;height:1.15em;vertical-align:-.2em}
 img.ii{width:1.4em;height:1.4em;vertical-align:-.35em}
 

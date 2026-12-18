@@ -127,7 +127,7 @@ function newState(gender){
     field:Array.from({length:FIELD.w*FIELD.h},()=>({s:0,c:null,g:0,w:false,r:false})),animals:[],eggs:[],coopFed:false,barnFed:false,ship:{},
     stats:{harv:0,fish:0},seen:{crop:{},fish:{},animal:{}},rubbings:[],friend:{h:0,last:0},
     tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up',
-    vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null};
+    vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null,clock:360,remind:0};
   spawnForage(s);return s;}
 function normalize(d){const base=newState(d.gender||'boy');const s=Object.assign(base,d);
   s.tut=Object.assign(base.tut,d.tut||{});s.stats=Object.assign({harv:0,fish:0,ore:0},d.stats||{});s.nb=Object.assign(base.nb,d.nb||{});s.pals=Object.assign(base.pals,d.pals||{});s.seen=Object.assign({crop:{},fish:{},animal:{}},d.seen||{});
@@ -159,7 +159,7 @@ function advanceDay(){
     if(a.t==='sheep'&&!a.ready){a.wd=(a.wd||0)+1;if(a.wd>=3){a.ready=true;a.wd=0;rep.wool++;}}}}
   S.coopFed=false;S.barnFed=false;
   for(const[id,n]of Object.entries(S.ship))rep.income+=ITEMS[id].price*n;S.ship={};S.money+=rep.income;
-  S.day++;S.total++;
+  S.day++;S.total++;S.clock=6*60;
   if(S.day>30){S.day=1;S.season=(S.season+1)%4;if(S.season===0)S.year++;rep.newSeason=true;
     for(const t of S.field){if(t.c){if(t.r){rep.auto+=CROPS[t.c].price;t.c=null;t.r=false;t.g=0;}else{t.c=null;t.g=0;t.s=2;rep.withered++;}}}
     S.money+=rep.auto;}

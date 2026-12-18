@@ -202,11 +202,11 @@ class BackupScreen{
 /* ================= 主選單 ================= */
 function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose:true,items:()=>[
   {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
-  {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
+  {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'⏰',label:`一天：${DAY_LEN} 分鐘`,k:'day'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
   foot:()=>`現在玩的是 存檔 ${G.slot}　·　睡覺時會自動存檔${window.Cloud&&Cloud.user?'（☁️ 也會上傳雲端）':''}　·　版本 ${GAME_VERSION}`,
   onSelect:async(x,i,m)=>{switch(x.k){
     case 'go':m.close();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
-    case 'mus':SND.music=!SND.music;saveSettings();m.draw();break;case 'sfx':SND.sfx=!SND.sfx;saveSettings();m.draw();SND.fx('confirm');break;
+    case 'day':dayLenNext();m.draw();toast(`遊戲裡的一天，現在大約是 ${DAY_LEN} 分鐘 ⏰`);break;case 'mus':SND.music=!SND.music;saveSettings();m.draw();break;case 'sfx':SND.sfx=!SND.sfx;saveSettings();m.draw();SND.fx('confirm');break;
     case 'exit':{const r=await ask(null,'要離開遊戲，回到標題畫面嗎？',['存檔再離開','直接離開','取消'],2);
       if(r===0){if(!saveSlot(G.slot))toast('存檔失敗：這個瀏覽器不能存資料');}if(r===0||r===1){await fadeTo(1,0.3);showTitle();fadeTo(0,0.4);}break;}}}}));}
 
@@ -373,7 +373,8 @@ async function fishO(){const f=G.fishing;if(!f)return;if(f.ph!=='bite'){toast('�
   await banner({icon:id,title:`釣到 ${ITEMS[id].n} 了！`,lines:[id==='f_gold'?'哇！是超稀有的金色魚 ✨':`可以賣 ${coin()}${ITEMS[id].price}`+(S.rubbings.includes(id)?'':'　還沒有這種魚的魚拓，拿去給小海吧 🖼️'),...(isNew?['✨ 第一次釣到！記錄到圖鑑了']:[]),`今天還可以釣 ${FISH_PER_DAY-S.fishN} 條`]});}
 
 /* --- 睡覺與早晨 --- */
-async function goSleep(){const r=await ask(null,'要睡覺了嗎？😴\n（睡覺會進入下一天，並自動存檔）',['睡覺','還不要'],1);if(r!==0)return;
+async function goSleep(){const r=await ask(null,'要睡覺了嗎？😴\n（睡覺會進入下一天，並自動存檔）',['睡覺','還不要'],1);if(r!==0)return;return doSleep();}
+async function doSleep(){
   SND.fx('sleep');await fadeTo(1,0.7);const rep=advanceDay();loadMap('house',9,3,'down');const ok=saveSlot(G.slot);await wait(500);await fadeTo(0,0.6);
   const L=[...(rep.extra||[])];
   if(rep.newSeason){L.push(`季節變成 ${SEASON_EMOJI[S.season]} ${SEASONS[S.season]} 了！`);if(rep.auto)L.push(`田裡長好的作物自動賣掉了，得到 ${coin()}${rep.auto}`);if(rep.withered)L.push(`沒長好的 ${rep.withered} 棵枯掉了 🥀 按 O 可以清掉`);}
@@ -526,6 +527,7 @@ function render(){
     if(f==='moon'){const mx=cx+VW*T-70,my=cy+52;c.fillStyle='rgba(255,246,200,.18)';c.beginPath();c.arc(mx,my,40,0,Math.PI*2);c.fill();circ(c,mx,my,24,'#fff6c8');circ(c,mx-7,my-5,4,'rgba(230,214,150,.6)');circ(c,mx+6,my+7,3,'rgba(230,214,150,.6)');
       for(let i=0;i<14;i++){const sx=cx+hash(i,7)*VW*T,sy=cy+hash(3,i)*VH*T*0.45;circ(c,sx,sy,0.6+0.6*Math.abs(Math.sin(G.time*2+i)),'#fff');}}
     if(f==='firefly')for(let i=0;i<10;i++){const fx=cx+(hash(i,9)*VW*T+Math.sin(G.time*0.7+i)*20),fy=cy+(hash(9,i)*VH*T+Math.cos(G.time*0.9+i)*14),a=0.3+0.4*Math.abs(Math.sin(G.time*2+i));c.globalAlpha=a;circ(c,fx,fy,1.6,'#e6ff8a');c.globalAlpha=1;}}
+  drawDaylight(c,m);
   if(m.id==='town'&&S&&S.hunt&&S.hunt.key===festKey()&&HUNT_FEST[f])S.hunt.spots.forEach((s,i)=>{if(!s[2])drawHunt(c,f,s[0]*T+16,s[1]*T+18,i);});
   if(m.id==='town'&&f==='kite')for(let i=0;i<3;i++){const kx=cx+90+i*150+Math.sin(G.time*0.8+i)*10,ky=cy+40+(i%2)*28+Math.cos(G.time*1.1+i)*6;drawKite(c,kx,ky,['#ff6b6b','#3f9ad8','#ffd166'][i]);}
   for(const q of G.parts){const a=clamp(q.life/q.max*1.6,0,1);c.globalAlpha=q.flake?Math.min(1,q.life):a;
@@ -566,9 +568,9 @@ function drawFestDecor(c,f){const cols=['#ff6b6b','#ffd166','#7bdff2','#9ef01a',
 
 /* ================= HUD ================= */
 let hudKey='';
-function hudUpdate(){const show=G.mode==='game'&&S;$('#menuBtn').hidden=!show||!!UI.top;const k=show?`${S.season}|${S.day}|${S.year}|${S.money}|${S.water}|${S.fishN}|${S.fishDay}|${S.total}|${S.riding}`:'-';if(k===hudKey)return;hudKey=k;
+function hudUpdate(){const show=G.mode==='game'&&S;$('#menuBtn').hidden=!show||!!UI.top;const k=show?`${S.season}|${S.day}|${S.year}|${S.money}|${S.water}|${S.fishN}|${S.fishDay}|${S.total}|${S.riding}|${Math.floor((S.clock||0)/10)}`:'-';if(k===hudKey)return;hudKey=k;
   const h=$('#hud');if(!show){h.innerHTML='';return;}
-  h.innerHTML=`<div class="chip">${SEASON_EMOJI[S.season]} ${S.year>1?`第${S.year}年 `:''}${SEASON_SHORT[S.season]} ${S.day}日</div><div class="chip">${coin()} ${S.money}</div><div class="chip">💧 ${S.water}/${WATER_MAX}</div><div class="chip">🎣 ${fishLeft()}/${FISH_PER_DAY}</div>${S.riding?`<div class="chip">🚲 騎車中</div>`:''}`;}
+  h.innerHTML=`${clockChip()}<div class="chip">${SEASON_EMOJI[S.season]} ${S.year>1?`第${S.year}年 `:''}${SEASON_SHORT[S.season]} ${S.day}日</div><div class="chip">${coin()} ${S.money}</div><div class="chip">💧 ${S.water}/${WATER_MAX}</div><div class="chip">🎣 ${fishLeft()}/${FISH_PER_DAY}</div>${S.riding?`<div class="chip">🚲 騎車中</div>`:''}`;}
 function fishLeft(){return S.fishDay===S.total?Math.max(0,FISH_PER_DAY-S.fishN):FISH_PER_DAY;}
 
 /* ================= 主迴圈 ================= */
@@ -582,7 +584,7 @@ function route(b){const top=UI.top;if(top){if(b==='MENU'&&!(top instanceof Menu)
   else if(b==='X'){SND.fx('select');openBag();}}
 function step(dt){menuRepeat(dt);const q=Input.q.splice(0);for(const b of q)route(b);
   if(G.mode==='title'){const m=G.map;G.cam.x=(Math.sin(G.time*0.07)*0.5+0.5)*(m.w*T-VW*T);G.cam.y=(m.h*T-VH*T)*0.45;return;}
-  if(G.mode!=='game')return;updatePlayer(dt);updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
+  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
 let last=performance.now();
 /* ================= PS5 手把（Gamepad API，標準按鍵配置） =================
    ○＝O 確認　✕＝X 取消　OPTIONS／觸控板＝主選單　十字鍵或左類比搖桿＝走路 */
