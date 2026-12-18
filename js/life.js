@@ -43,50 +43,75 @@ function npcDrawPos(n){if(!n.mv)return[n.x*T,n.y*T];const k=Math.min(1,n.mt);ret
 function drawNpc(c,n){const[x,y]=npcDrawPos(n);drawChar(c,x+16,y+30,NPCS[n.id].look,n.face,n.ph||0,!!n.mv);}
 function npcSortY(n){return npcDrawPos(n)[1]+T;}
 
-/* ---------- 2. 朋友走路來澆水 ---------- */
-const HELP_STEP=0.32;
+/* ---------- 2. 朋友走路來澆水 ----------
+   早上 6 點到下午 6 點之間，你到農場時朋友會走過來，一格一格慢慢澆水（小朋友才搶得贏）。
+   澆完會在田邊晃一晃，到中午 12 點才回家；下午 6 點還沒澆完，就趕快澆完回家吃晚飯。 */
+const HELP_STEP=0.6,HELP_POUR=1.2,HELP_NEXT=1.0,HELP_NOON=12*60,HELP_END=18*60;
+const IDLE_AREA={x:3,y:6,w:9,h:9};
+const nowMin=()=>S&&S.clock!=null?S.clock:DAY_START;
 function helperToday(){return S&&S.helper&&S.helper.day===S.total&&!S.helper.done?S.helper:null;}
+function helperActive(){const h=S&&S.helper;return h&&h.day===S.total&&!h.left?h:null;}
 function needWater(){const out=[];S.field.forEach((t,i)=>{if(t.c&&!t.r&&!t.w)out.push([FIELD.x+i%FIELD.w,FIELD.y+Math.floor(i/FIELD.w)]);});return out;}
 function helperFree(m,x,y,h){if(x<0||y<0||x>=m.w||y>=m.h)return false;const g=m.g[y][x];if(g==='w'||g==='W')return false;
   const o=m.grid[y][x];if(o&&o.solid&&(!o.when||o.when()))return false;if(m.warps[x+','+y])return false;
   if(npcAt(m,x,y)||actorAt(x,y))return false;return true;}
 // 找最近的一棵要澆水的菜，回傳路徑（走到它旁邊）
-function helperPath(m,h,goals){const key=(x,y)=>x+','+y,start=[h.x,h.y],prev={[key(...start)]:null},q=[start];
-  const want=new Map();for(const[gx,gy]of goals)for(const[dx,dy]of Object.values(DIRV)){want.set(key(gx+dx,gy+dy),[gx,gy]);}
+function helperPath(m,h,goals,onTile){const key=(x,y)=>x+','+y,start=[h.x,h.y],prev={[key(...start)]:null},q=[start];
+  const want=new Map();for(const[gx,gy]of goals){if(onTile)want.set(key(gx,gy),[gx,gy]);else for(const[dx,dy]of Object.values(DIRV))want.set(key(gx+dx,gy+dy),[gx,gy]);}
   while(q.length){const[x,y]=q.shift();const k=key(x,y);
     if(want.has(k)){const path=[];let c=k;while(prev[c]!==null){const[a,b]=c.split(',').map(Number);path.unshift([a,b]);c=prev[c];}return{path,crop:want.get(k)};}
     for(const[dx,dy]of Object.values(DIRV)){const nx=x+dx,ny=y+dy,nk=key(nx,ny);if(nk in prev||!helperFree(m,nx,ny,h))continue;prev[nk]=k;q.push([nx,ny]);}}
   return null;}
-function spawnHelper(){const h=helperToday();if(!h||G.map.id!=='farm')return;
+function helperShouldCome(){const h=helperActive();if(!h)return null;const t=nowMin();
+  if(!h.done&&t<HELP_END)return h;if(h.done&&t<HELP_NOON)return h;return null;}
+function spawnHelper(){const h=helperShouldCome();if(!h||G.map.id!=='farm'||G.helper)return;
   const p=G.player;const start=[[12,1],[11,1],[12,2],[11,2]].find(([x,y])=>!(p.tx===x&&p.ty===y)&&!(p.moving&&p.toX===x&&p.toY===y));
-  G.helper={k:h.k,x:start[0],y:start[1],ox:start[0],oy:start[1],mt:1,mv:false,face:'down',ph:0,path:[],crop:null,wait:1.2,state:'in',n:0};}
-function updHelper(dt){const H=G.helper;if(!H)return;const m=G.map;if(m.id!=='farm'){G.helper=null;return;}
-  if(H.mv){H.mt+=dt/HELP_STEP;H.ph+=dt*3.4;if(H.mt>=1){H.mv=false;}return;}
+  G.helper={k:h.k,x:start[0],y:start[1],ox:start[0],oy:start[1],mt:1,mv:false,face:'down',ph:0,path:[],crop:null,wait:2,state:h.done?'idle':'in',n:0};
+  if(!h.done)toast(`${NPCS[h.k].n}來幫你澆水了！💧`);}
+function helperLeave(H,m,msg){H.state='bye';H.crop=null;if(msg)toast(msg);
+  const r=helperPath(m,H,[[12,1],[11,1]],true);H.path=r?r.path:[];H.wait=1;}
+// 不在農場時，時間到了也要處理
+function helperTick(){const h=helperActive();if(!h)return;const t=nowMin();
+  if(!h.done&&t>=HELP_END&&!(G.helper&&G.map.id==='farm')){for(const f of S.field)if(f.c&&!f.r&&!f.w)f.w=true;h.done=true;h.left=true;}
+  if(h.done&&t>=HELP_NOON&&!(G.helper&&G.map.id==='farm'))h.left=true;
+  if(!G.helper&&G.map&&G.map.id==='farm'&&!UI.top&&!G.busy)spawnHelper();}
+function updHelper(dt){if(S&&G.mode==='game')helperTick();const H=G.helper;if(!H)return;const m=G.map;if(m.id!=='farm'){G.helper=null;return;}
+  if(H.mv){H.mt+=dt/HELP_STEP;H.ph+=dt*3;if(H.mt>=1){H.mv=false;}return;}
   if(UI.top||G.busy)return;
+  const h=S.helper,t=nowMin(),nm=NPCS[H.k].n;
+  if(H.state!=='bye'){
+    if(!h.done&&t>=HELP_END){for(const f of S.field)if(f.c&&!f.r&&!f.w)f.w=true;h.done=true;SND.fx('water');return helperLeave(H,m,`${nm}：天快黑了，我把剩下的澆完囉！要回家吃晚飯了 👋`);}
+    if(h.done&&t>=HELP_NOON)return helperLeave(H,m,`${nm}：中午了，我要回家吃飯囉！明天見 👋`);}
   H.wait-=dt;if(H.wait>0)return;
   if(H.state==='water'){ // 澆下去
-    const[cx,cy]=H.crop,t=fieldAt(cx,cy);
-    if(t&&t.c&&!t.r&&!t.w){t.w=true;H.n++;SND.fx('water');addBits('#6cc4f0',cx*T+16,cy*T+10,10,30,60);}
-    H.crop=null;H.state='in';H.wait=0.35;return;}
+    const[cx,cy]=H.crop,f=fieldAt(cx,cy);
+    if(f&&f.c&&!f.r&&!f.w){f.w=true;H.n++;SND.fx('water');addBits('#6cc4f0',cx*T+16,cy*T+10,10,30,60);}
+    H.crop=null;H.state='in';H.wait=HELP_NEXT;return;}
   if(H.state==='bye'){ // 走回入口後消失
-    if(!H.path.length){addEmo('👋',H.x*T+16,H.y*T,2);G.helper=null;return;}
+    if(!H.path.length){addEmo('👋',H.x*T+16,H.y*T,2);h.left=true;G.helper=null;return;}
     return stepHelper(H,m);}
+  if(H.state==='idle'){ // 在田邊晃一晃
+    if(H.path.length)return stepHelper(H,m);
+    H.wait=rnd(1.5,3.5);const inA=inRect(IDLE_AREA,H.x,H.y);
+    if(!inA){const r=helperPath(m,H,[[7,7],[10,9],[3,9]],true);H.path=r?r.path:[];return;}
+    if(Math.random()<0.4){H.face=pick(['up','down','left','right']);return;}
+    const[dx,dy]=DIRV[pick(['up','down','left','right'])],nx=H.x+dx,ny=H.y+dy;
+    if(inRect(IDLE_AREA,nx,ny))H.path=[[nx,ny]];return;}
   if(!H.path.length){
     const goals=needWater();
-    if(!goals.length){S.helper.done=true;H.state='bye';const nm=NPCS[H.k].n;
-      toast(H.n?`${nm}：澆好了！明天見 👋💧`:`${nm}：你的菜都澆好了耶！我先回家囉 👋`);
-      const r=helperPath(m,H,[[12,0],[11,0]].map(([x,y])=>[x,y]));H.path=r?r.path.filter(([x,y])=>y>=1):[];H.wait=1.2;return;}
+    if(!goals.length){h.done=true;
+      if(t<HELP_NOON){H.state='idle';H.wait=1.5;toast(H.n?`${nm}：澆好了！我在這邊玩一下喔 😊`:`${nm}：你的菜都澆好了耶！我在這邊玩一下 😊`);return;}
+      return helperLeave(H,m,H.n?`${nm}：澆好了！明天見 👋💧`:`${nm}：你的菜都澆好了耶！我先回家囉 👋`);}
     const r=helperPath(m,H,goals);
     if(!r){H.wait=1;return;}         // 被擋住了，等一下再找
     H.path=r.path;H.crop=r.crop;
-    if(!H.path.length){faceTo(H,H.crop);H.state='water';H.wait=0.45;return;}}
+    if(!H.path.length){faceTo(H,H.crop);H.state='water';H.wait=HELP_POUR;return;}}
   stepHelper(H,m);}
 function faceTo(H,[x,y]){const dx=x-H.x,dy=y-H.y;H.face=dx>0?'right':dx<0?'left':dy>0?'down':'up';}
 function stepHelper(H,m){const[nx,ny]=H.path[0];const p=G.player;
-  if(H.state==='bye'&&ny<1){H.path=[];return;}
-  if((p.tx===nx&&p.ty===ny)||(p.moving&&p.toX===nx&&p.toY===ny)||!helperFree(m,nx,ny,H)){H.path=[];H.wait=0.6;if(H.state!=='bye')H.crop=null;return;}
+  if((p.tx===nx&&p.ty===ny)||(p.moving&&p.toX===nx&&p.toY===ny)||!helperFree(m,nx,ny,H)){H.path=[];H.wait=0.8;if(H.state==='in')H.crop=null;return;}
   H.path.shift();faceTo(H,[nx,ny]);H.ox=H.x;H.oy=H.y;H.x=nx;H.y=ny;H.mt=0;H.mv=true;
-  if(!H.path.length&&H.crop){H.state='water';H.wait=0.45;}}
+  if(!H.path.length&&H.crop&&H.state==='in'){H.state='water';H.wait=HELP_POUR;}}
 function helperDrawPos(H){const k=H.mv?Math.min(1,H.mt):1;return[lerp(H.ox,H.x,k)*T,lerp(H.oy,H.y,k)*T];}
 function drawHelper(c,H){const[x,y]=helperDrawPos(H);let face=H.face;if(H.state==='water'&&!H.mv&&H.crop)faceTo(H,H.crop),face=H.face;
   drawChar(c,x+16,y+30,NPCS[H.k].look,face,H.ph,H.mv);
@@ -95,6 +120,6 @@ function drawHelper(c,H){const[x,y]=helperDrawPos(H);let face=H.face;if(H.state=
 function beforeAdvance(){const h=helperToday();if(!h)return;for(const t of S.field)if(t.c&&!t.r&&!t.w)t.w=true;h.done=true;}
 // 早上決定今天誰來（兩個都送禮時輪流）
 function pickHelper(){const c=['yu','qing'].filter(k=>S.pals[k].last===S.total-1);if(!c.length){S.helper=null;return null;}
-  let k=c[0];if(c.length>1){k=S.helpRot==='yu'?'qing':'yu';}S.helpRot=k;S.helper={k,day:S.total,done:false};return k;}
+  let k=c[0];if(c.length>1){k=S.helpRot==='yu'?'qing':'yu';}S.helpRot=k;S.helper={k,day:S.total,done:false,left:false};return k;}
 async function talkHelper(){const H=G.helper;if(!H)return;H.wait=Math.max(H.wait,1);
-  await say(H.k,pick(['早安！我來幫你澆水囉 💧','你的菜長得好好喔！🌱','澆水澆水～菜菜快長大！💦']));}
+  await say(H.k,H.state==='idle'?pick(['我在這邊看你種菜 😊','你的農場好漂亮喔！','中午我就要回家吃飯囉～','我們一起照顧菜菜吧！🌱']):pick(['早安！我來幫你澆水囉 💧','你的菜長得好好喔！🌱','澆水澆水～菜菜快長大！💦','我們比賽誰澆得多！💧']));}
