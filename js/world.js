@@ -218,7 +218,6 @@ function addFirework(x,y){const col=pick(['#ff6b6b','#ffd166','#7bdff2','#b28dff
 function updParts(dt){for(const p of G.parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;}G.parts=G.parts.filter(p=>p.life>0);}
 function festFx(dt){const m=G.map,f=festToday();
   if(m.id==='town'&&(f==='fire'||f==='nye')){G.fwT-=dt;if(G.fwT<=0){G.fwT=rnd(0.7,1.5);addFirework(G.cam.x+rnd(60,VW*T-60),G.cam.y+rnd(30,140));}}
-  const snowing=S.weather==='snow';
-  if(!m.indoor&&(snowing||(m.id==='town'&&f==='flower'))){G.snowT-=dt;if(G.snowT<=0){G.snowT=snowing?0.07:0.3;
-    const petal=!snowing;G.parts.push({k:'bit',col:petal?pick(['#ffc4dc','#ffe08a','#fff']):'#ffffff',x:G.cam.x+rnd(0,VW*T),y:G.cam.y-4,vx:rnd(-10,10),vy:rnd(14,26),g:0,life:7,max:7,r:petal?2.2:rnd(1.2,2.2),flake:true});}}
+  if(!m.indoor&&m.id==='town'&&f==='flower'){G.snowT-=dt;if(G.snowT<=0){G.snowT=0.3;   // 花朵節的花瓣（下雪改由 weather.js 畫）
+    const petal=true;G.parts.push({k:'bit',col:petal?pick(['#ffc4dc','#ffe08a','#fff']):'#ffffff',x:G.cam.x+rnd(0,VW*T),y:G.cam.y-4,vx:rnd(-10,10),vy:rnd(14,26),g:0,life:7,max:7,r:petal?2.2:rnd(1.2,2.2),flake:true});}}
 }

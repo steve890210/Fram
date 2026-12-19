@@ -22,7 +22,11 @@ function updWeather(){if(S&&S.weather==='rain'&&G.mode==='game')for(const t of S
 const weatherIcon=()=>S&&S.weather==='rain'?' ☔':S&&S.weather==='snow'?' ❄️':'';
 // 畫面上的雨、下雪天的微光（2D、3D 共用，畫在螢幕這一層）
 function weatherFx(c,m,x0,y0){if(!S||!m||m.indoor||!S.weather)return;const W=VW*T,H=VH*T;
-  if(S.weather==='snow'){c.fillStyle='rgba(225,235,248,.10)';c.fillRect(x0,y0,W,H);return;}
+  if(S.weather==='snow'){// 陰陰的灰藍天色＋有淡藍邊的雪花，雪地上也看得清楚
+    c.fillStyle='rgba(120,135,165,.16)';c.fillRect(x0,y0,W,H);c.lineWidth=0.9;
+    for(let i=0;i<90;i++){const sp=22+hash(i,4)*26,r=1.6+hash(i,6)*2,x=x0+((hash(i,2)*W+Math.sin(G.time*0.8+i)*10+G.time*6)%W+W)%W,y=y0+((hash(2,i)*(H+20)+G.time*sp)%(H+20))-10;
+      c.fillStyle='#ffffff';c.strokeStyle='rgba(110,130,165,.6)';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.stroke();}
+    return;}
   c.fillStyle='rgba(60,75,100,.18)';c.fillRect(x0,y0,W,H);
   c.strokeStyle='rgba(215,228,255,.6)';c.lineWidth=1.1;c.beginPath();
   for(let i=0;i<80;i++){const sp=300+hash(i,3)*140,x=x0+((hash(i,1)*W+G.time*35)%W),y=y0+((hash(1,i)*(H+30)+G.time*sp)%(H+30))-15;c.moveTo(x,y);c.lineTo(x-3,y+12);}
