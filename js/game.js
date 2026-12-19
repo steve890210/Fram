@@ -9,7 +9,7 @@ function charCanvas(look,face,scale,w=120,h=150){const cv=document.createElement
 const CHARC={};
 function charURL(look,face='down'){const k=JSON.stringify(look)+face;if(!CHARC[k])CHARC[k]=charCanvas(look,face,2.6,96,120).toDataURL();return CHARC[k];}
 const PORT={};
-function portraitURL(id){if(!PORT[id]){const cv=document.createElement('canvas');cv.width=cv.height=96;drawChar(cv.getContext('2d'),48,48+31*2.6,NPCS[id].look,'down',0,false,2.6);PORT[id]=cv.toDataURL();}return PORT[id];}
+function portraitURL(id){if(!PORT[id]){const cv=document.createElement('canvas');cv.width=cv.height=96;drawChar(cv.getContext('2d'),48,48+31*2.6*(NPCS[id].look.ht||1),NPCS[id].look,'down',0,false,2.6);PORT[id]=cv.toDataURL();}return PORT[id];}
 const ANIC={};
 function animalURL(t){if(!ANIC[t]){const cv=document.createElement('canvas');cv.width=cv.height=96;const c=cv.getContext('2d');c.translate(48,74);c.scale(2.3,2.3);drawAnimal(c,t,0,0,false,0,false,t==='sheep'?{ready:true}:null,'#f2ebe3');ANIC[t]=cv.toDataURL();}return ANIC[t];}
 function iconHTML(ic){if(!ic)return '<div class="ic"></div>';if(ITEMS[ic])return `<div class="ic"><img src="${iconURL(ic)}" alt=""></div>`;
@@ -528,7 +528,7 @@ function render(){
     if(f==='moon'){const mx=cx+VW*T-70,my=cy+52;c.fillStyle='rgba(255,246,200,.18)';c.beginPath();c.arc(mx,my,40,0,Math.PI*2);c.fill();circ(c,mx,my,24,'#fff6c8');circ(c,mx-7,my-5,4,'rgba(230,214,150,.6)');circ(c,mx+6,my+7,3,'rgba(230,214,150,.6)');
       for(let i=0;i<14;i++){const sx=cx+hash(i,7)*VW*T,sy=cy+hash(3,i)*VH*T*0.45;circ(c,sx,sy,0.6+0.6*Math.abs(Math.sin(G.time*2+i)),'#fff');}}
     if(f==='firefly')for(let i=0;i<10;i++){const fx=cx+(hash(i,9)*VW*T+Math.sin(G.time*0.7+i)*20),fy=cy+(hash(9,i)*VH*T+Math.cos(G.time*0.9+i)*14),a=0.3+0.4*Math.abs(Math.sin(G.time*2+i));c.globalAlpha=a;circ(c,fx,fy,1.6,'#e6ff8a');c.globalAlpha=1;}}
-  drawDaylight(c,m);
+  drawDaylight(c,m);weatherFx(c,m,cx,cy);
   if(m.id==='town'&&S&&S.hunt&&S.hunt.key===festKey()&&HUNT_FEST[f])S.hunt.spots.forEach((s,i)=>{if(!s[2])drawHunt(c,f,s[0]*T+16,s[1]*T+18,i);});
   if(m.id==='town'&&f==='kite')for(let i=0;i<3;i++){const kx=cx+90+i*150+Math.sin(G.time*0.8+i)*10,ky=cy+40+(i%2)*28+Math.cos(G.time*1.1+i)*6;drawKite(c,kx,ky,['#ff6b6b','#3f9ad8','#ffd166'][i]);}
   for(const q of G.parts){const a=clamp(q.life/q.max*1.6,0,1);c.globalAlpha=q.flake?Math.min(1,q.life):a;
@@ -571,9 +571,9 @@ function drawFestDecor(c,f){const cols=['#ff6b6b','#ffd166','#7bdff2','#9ef01a',
 
 /* ================= HUD ================= */
 let hudKey='';
-function hudUpdate(){const show=G.mode==='game'&&S;$('#menuBtn').hidden=!show||!!UI.top;const k=show?`${S.season}|${S.day}|${S.year}|${S.money}|${S.water}|${S.fishN}|${S.fishDay}|${S.total}|${S.riding}|${Math.floor((S.clock||0)/10)}`:'-';if(k===hudKey)return;hudKey=k;
+function hudUpdate(){const show=G.mode==='game'&&S;$('#menuBtn').hidden=!show||!!UI.top;const k=show?`${S.season}|${S.day}|${S.year}|${S.money}|${S.water}|${S.fishN}|${S.fishDay}|${S.total}|${S.riding}|${Math.floor((S.clock||0)/10)}|${S.weather}`:'-';if(k===hudKey)return;hudKey=k;
   const h=$('#hud');if(!show){h.innerHTML='';return;}
-  h.innerHTML=`${clockChip()}<div class="chip">${SEASON_EMOJI[S.season]} ${S.year>1?`第${S.year}年 `:''}${SEASON_SHORT[S.season]} ${S.day}日</div><div class="chip">${coin()} ${S.money}</div><div class="chip">💧 ${S.water}/${WATER_MAX}</div><div class="chip">🎣 ${fishLeft()}/${FISH_PER_DAY}</div>${S.riding?`<div class="chip">🚲 騎車中</div>`:''}`;}
+  h.innerHTML=`${clockChip()}<div class="chip">${SEASON_EMOJI[S.season]} ${S.year>1?`第${S.year}年 `:''}${SEASON_SHORT[S.season]} ${S.day}日${weatherIcon()}</div><div class="chip">${coin()} ${S.money}</div><div class="chip">💧 ${S.water}/${WATER_MAX}</div><div class="chip">🎣 ${fishLeft()}/${FISH_PER_DAY}</div>${S.riding?`<div class="chip">🚲 騎車中</div>`:''}`;}
 function fishLeft(){return S.fishDay===S.total?Math.max(0,FISH_PER_DAY-S.fishN):FISH_PER_DAY;}
 
 /* ================= 主迴圈 ================= */
@@ -587,7 +587,7 @@ function route(b){const top=UI.top;if(top){if(b==='MENU'&&!(top instanceof Menu)
   else if(b==='X'){SND.fx('select');openBag();}}
 function step(dt){menuRepeat(dt);const q=Input.q.splice(0);for(const b of q)route(b);
   if(G.mode==='title'){const m=G.map;G.cam.x=(Math.sin(G.time*0.07)*0.5+0.5)*(m.w*T-VW*T);G.cam.y=(m.h*T-VH*T)*0.45;return;}
-  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
+  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updWeather();updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
 let last=performance.now();
 /* ================= PS5 手把（Gamepad API，標準按鍵配置） =================
    ○＝O 確認　✕＝X 取消　OPTIONS／觸控板＝主選單　十字鍵或左類比搖桿＝走路 */
