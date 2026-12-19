@@ -306,9 +306,10 @@ function r3Light(){const m=G.map,t=S.clock==null?DAY_START:S.clock,[r,g,b,a0]=sk
     R3.sun.position.set(C.x+2.5,11,C.z+9);R3.sun.target.position.set(C.x,0,C.z);
     tint=r3col('#ffffff').lerp(r3col(cave?'#ffd9b0':'#ffe2c4'),cave?0.5:clamp(ia*2+n*0.25,0,0.5));R3.winM.emissiveIntensity=0;R3.lampM.emissiveIntensity=1;}
   else{const day=r3col(R3_SKY[S.season]),dusk=r3col('#f4a582'),night=r3col('#1b2350');
-    const sky=day.clone().lerp(dusk,clamp(a*2.2,0,1)*(1-n)).lerp(night,n);R3.scene.background=sky;R3.scene.fog=R3.fog||(R3.fog=new THREE.Fog(sky,26,60));R3.fog.color.copy(sky);
-    R3.hemi.intensity=Math.PI*0.62*(1-0.55*n);R3.hemi.color=r3col(S.season===2?'#ffe9cf':'#dff3ff').lerp(r3col('#7d86c9'),n);R3.hemi.groundColor=r3col('#6b8f4e');
-    R3.sun.intensity=Math.PI*0.95*(1-0.8*n);R3.sun.color=r3col('#fff1d6').lerp(warm,clamp(a*2.5,0,0.8));
+    const wx=S.weather,wk=wx==='rain'?0.78:wx==='snow'?0.9:1;   // 下雨、下雪天比較暗
+    const sky=day.clone().lerp(dusk,clamp(a*2.2,0,1)*(1-n)).lerp(night,n);if(wx)sky.lerp(r3col(wx==='rain'?'#8793a6':'#e4eaf2'),(wx==='rain'?0.6:0.45)*(1-n));R3.scene.background=sky;R3.scene.fog=R3.fog||(R3.fog=new THREE.Fog(sky,26,60));R3.fog.color.copy(sky);
+    R3.hemi.intensity=Math.PI*0.62*(1-0.55*n)*wk;R3.hemi.color=r3col(S.season===2?'#ffe9cf':'#dff3ff').lerp(r3col('#7d86c9'),n);R3.hemi.groundColor=r3col('#6b8f4e');
+    R3.sun.intensity=Math.PI*0.95*(1-0.8*n)*(wx==='rain'?0.55:wk);R3.sun.color=r3col('#fff1d6').lerp(warm,clamp(a*2.5,0,0.8));
     R3.sun.position.set(C.x+lerp(9,-9,prog),9+5*Math.sin(prog*Math.PI),C.z+8);R3.sun.target.position.set(C.x,0,C.z);
     // 紙片人物不吃光，手動跟著天色變暗、變暖
     tint=r3col('#ffffff').lerp(r3col('#ffd3ad'),clamp(a*2,0,0.6)*(1-n)).lerp(r3col('#7880b8'),n*0.75);R3.winM.emissiveIntensity=n*0.9;R3.lampM.emissiveIntensity=darkFest?1.2:n*1.1;}
@@ -332,6 +333,7 @@ function r3Frame(c){const m=G.map;R3.cv.hidden=false;
     if(q.k==='bit'){circ(c,0,0,q.r,q.col);if(q.glow){c.globalAlpha=a*0.3;circ(c,0,0,q.r*2.6,q.col);}}
     else if(q.k==='emo')emo(c,q.ch,0,0,11);else if(q.k==='item')drawItem(c,q.id,0,0,18);}
   c.globalAlpha=1;
+  c.setTransform(k,0,0,k,0,0);weatherFx(c,m,0,0);
   if(G.fishing)r3Fishing(c,k);
   const f=festToday();if(m.id==='town'&&f==='kite'){c.setTransform(k,0,0,k,0,0);for(let i=0;i<3;i++)drawKite(c,90+i*150+Math.sin(G.time*0.8+i)*10,40+(i%2)*28+Math.cos(G.time*1.1+i)*6,['#ff6b6b','#3f9ad8','#ffd166'][i]);}
   if(G.mode==='game'&&S){const g=guideTarget();if(g){const pr=r3Project(g[0]+0.5,1.4,g[1]+0.5);c.setTransform(k,0,0,k,pr[0],pr[1]+Math.sin(G.time*5)*3*k);

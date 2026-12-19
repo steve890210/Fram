@@ -119,7 +119,7 @@ function drawHelper(c,H){const[x,y]=helperDrawPos(H);let face=H.face;if(H.state=
 // 晚上睡覺前：如果今天沒去農場，朋友還是會悄悄澆完
 function beforeAdvance(){const h=helperToday();if(!h)return;for(const t of S.field)if(t.c&&!t.r&&!t.w)t.w=true;h.done=true;}
 // 早上決定今天誰來（兩個都送禮時輪流）
-function pickHelper(){const c=['yu','qing'].filter(k=>S.pals[k].last===S.total-1);if(!c.length){S.helper=null;return null;}
+function pickHelper(){if(S.weather==='rain'){S.helper=null;return null;}const c=['yu','qing'].filter(k=>S.pals[k].last===S.total-1);if(!c.length){S.helper=null;return null;}
   let k=c[0];if(c.length>1){k=S.helpRot==='yu'?'qing':'yu';}S.helpRot=k;S.helper={k,day:S.total,done:false,left:false};return k;}
 async function talkHelper(){const H=G.helper;if(!H)return;H.wait=Math.max(H.wait,1);
   await say(H.k,H.state==='idle'?pick(['我在這邊看你種菜 😊','你的農場好漂亮喔！','中午我就要回家吃飯囉～','我們一起照顧菜菜吧！🌱']):pick(['早安！我來幫你澆水囉 💧','你的菜長得好好喔！🌱','澆水澆水～菜菜快長大！💦','我們比賽誰澆得多！💧']));}

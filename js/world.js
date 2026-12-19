@@ -13,6 +13,7 @@ function playerLook(g,oi){g=g||S.gender;oi=oi==null?S.outfit:oi;
   return{skin:'#ffe0c7',...b,...OUTFITS[g][oi]};}
 
 /* ================= 地圖 ================= */
+const FARM_W=48;   // v1.7：原本 24 格寬
 function mkMap(id,w,h,fill,o={}){const m={id,w,h,g:[],objs:[],warps:{},npcs:[],indoor:!!o.indoor,bgm:o.bgm||'farm',wall:o.wall||'#f6d7a7',name:o.name||''};
   for(let y=0;y<h;y++)m.g.push(new Array(w).fill(fill));return m;}
 function setG(m,x,y,v){if(x>=0&&y>=0&&x<m.w&&y<m.h)m.g[y][x]=v;}
@@ -30,9 +31,10 @@ function mkRoom(id,w,h,floor,doorX,out,o){const m=mkMap(id,w,h,floor,{indoor:tru
 const MAPS={};
 function buildMaps(){
   /* ---------- 農場 ---------- */
-  const f=mkMap('farm',24,18,'g',{bgm:'farm',name:'農場'});
-  for(let x=0;x<24;x++){if(x!==11&&x!==12){tree(f,x,0);tree(f,x,17);}}
-  for(let y=1;y<17;y++){tree(f,0,y);tree(f,23,y);}
+  // v1.7：農場往右（東邊）擴大一倍，原本的東西位置都不動，右半邊留給之後擴建
+  const f=mkMap('farm',FARM_W,18,'g',{bgm:'farm',name:'農場'});
+  for(let x=0;x<FARM_W;x++){if(x!==11&&x!==12){tree(f,x,0);tree(f,x,17);}}
+  for(let y=1;y<17;y++){tree(f,0,y);tree(f,FARM_W-1,y);}
   rectG(f,11,0,2,18,'p');rectG(f,3,6,18,1,'p');rectG(f,16,5,1,1,'p');rectG(f,13,13,7,1,'p');
   rectG(f,FIELD.x,FIELD.y,FIELD.w,FIELD.h,'f');rectG(f,13,8,3,3,'w');
   addObj(f,{k:'building',x:2,y:2,w:5,h:4,door:[4,5],wall:'#fff1d6',roof:'#e76f51',windows:[0.4,3.2],chimney:true,flowerbox:true,sign:'🏠'});
@@ -42,6 +44,11 @@ function buildMaps(){
   addObj(f,{k:'sign',x:10,y:7,e:'🌱',act:()=>toast('這是我們家的田 🌱 面對土地按 O 就能種菜')});
   for(const[x,y]of[[21,5],[3,15],[8,16],[16,16],[21,15],[2,9]])tree(f,x,y);
   for(const[x,y]of[[9,3],[10,3],[14,4],[20,7],[2,13]])addObj(f,{k:'bush',x,y});
+  rectG(f,21,6,22,1,'p');
+  addObj(f,{k:'sign',x:25,y:5,e:'🚧',act:()=>say(null,'牌子上寫著：\n「這裡是新的空地」\n之後可以蓋新的東西喔！')});
+  for(const[x,y]of[[31,2],[38,3],[44,9],[29,15],[40,15],[46,4]])tree(f,x,y);
+  for(const[x,y]of[[27,2],[35,15],[45,13]])addObj(f,{k:'bush',x,y});
+  addObj(f,{k:'flowers',x:33,y:2,w:3,h:1,solid:false});addObj(f,{k:'flowers',x:26,y:14,w:2,h:2,solid:false});addObj(f,{k:'flowers',x:42,y:12,w:2,h:1,solid:false});
   addObj(f,{k:'flowers',x:7,y:2,w:2,h:2,solid:false});addObj(f,{k:'flowers',x:13,y:14,w:3,h:2,solid:false});addObj(f,{k:'flowers',x:4,y:15,w:3,h:1,solid:false});
   f.npcs.push({id:'dad',x:10,y:9,face:'left'});
   /* ---------- 家 ---------- */
@@ -127,7 +134,7 @@ function newState(gender){
     field:Array.from({length:FIELD.w*FIELD.h},()=>({s:0,c:null,g:0,w:false,r:false})),animals:[],eggs:[],coopFed:false,barnFed:false,ship:{},
     stats:{harv:0,fish:0},seen:{crop:{},fish:{},animal:{}},rubbings:[],friend:{h:0,last:0},
     tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up',
-    vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null,clock:360,remind:0};
+    vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null,clock:360,remind:0,weather:null};
   spawnForage(s);return s;}
 function normalize(d){const base=newState(d.gender||'boy');const s=Object.assign(base,d);
   s.tut=Object.assign(base.tut,d.tut||{});s.stats=Object.assign({harv:0,fish:0,ore:0},d.stats||{});s.nb=Object.assign(base.nb,d.nb||{});s.pals=Object.assign(base.pals,d.pals||{});s.seen=Object.assign({crop:{},fish:{},animal:{}},d.seen||{});
@@ -211,6 +218,7 @@ function addFirework(x,y){const col=pick(['#ff6b6b','#ffd166','#7bdff2','#b28dff
 function updParts(dt){for(const p of G.parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;}G.parts=G.parts.filter(p=>p.life>0);}
 function festFx(dt){const m=G.map,f=festToday();
   if(m.id==='town'&&(f==='fire'||f==='nye')){G.fwT-=dt;if(G.fwT<=0){G.fwT=rnd(0.7,1.5);addFirework(G.cam.x+rnd(60,VW*T-60),G.cam.y+rnd(30,140));}}
-  if(!m.indoor&&(S.season===3||(m.id==='town'&&f==='flower'))){G.snowT-=dt;if(G.snowT<=0){G.snowT=S.season===3?0.12:0.3;
-    const petal=S.season!==3;G.parts.push({k:'bit',col:petal?pick(['#ffc4dc','#ffe08a','#fff']):'#ffffff',x:G.cam.x+rnd(0,VW*T),y:G.cam.y-4,vx:rnd(-10,10),vy:rnd(14,26),g:0,life:7,max:7,r:petal?2.2:rnd(1.2,2.2),flake:true});}}
+  const snowing=S.weather==='snow';
+  if(!m.indoor&&(snowing||(m.id==='town'&&f==='flower'))){G.snowT-=dt;if(G.snowT<=0){G.snowT=snowing?0.07:0.3;
+    const petal=!snowing;G.parts.push({k:'bit',col:petal?pick(['#ffc4dc','#ffe08a','#fff']):'#ffffff',x:G.cam.x+rnd(0,VW*T),y:G.cam.y-4,vx:rnd(-10,10),vy:rnd(14,26),g:0,life:7,max:7,r:petal?2.2:rnd(1.2,2.2),flake:true});}}
 }

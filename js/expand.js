@@ -445,6 +445,7 @@ async function bdayMenu(){
 /* ---------- 每天早上 ---------- */
 function afterAdvance(rep){const X=rep.extra=rep.extra||[];
   nbAdvance();
+  const wx=rollWeather();if(wx)X.push(wx);
   const hk=pickHelper();if(hk)X.push(`💧 ${NPCS[hk].n}說今天會來農場幫你澆水喔！去田邊看看吧`);
   const bb=nbBirth();if(bb)X.push(bb);
   const f=festToday(),key=festKey();
