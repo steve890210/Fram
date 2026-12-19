@@ -9,7 +9,7 @@ function charCanvas(look,face,scale,w=120,h=150){const cv=document.createElement
 const CHARC={};
 function charURL(look,face='down'){const k=JSON.stringify(look)+face;if(!CHARC[k])CHARC[k]=charCanvas(look,face,2.6,96,120).toDataURL();return CHARC[k];}
 const PORT={};
-function portraitURL(id){if(!PORT[id]){const cv=document.createElement('canvas');cv.width=cv.height=96;drawChar(cv.getContext('2d'),48,48+31*2.6,NPCS[id].look,'down',0,false,2.6);PORT[id]=cv.toDataURL();}return PORT[id];}
+function portraitURL(id){if(!PORT[id]){const cv=document.createElement('canvas');cv.width=cv.height=96;drawChar(cv.getContext('2d'),48,48+31*2.6*(NPCS[id].look.ht||1),NPCS[id].look,'down',0,false,2.6);PORT[id]=cv.toDataURL();}return PORT[id];}
 const ANIC={};
 function animalURL(t){if(!ANIC[t]){const cv=document.createElement('canvas');cv.width=cv.height=96;const c=cv.getContext('2d');c.translate(48,74);c.scale(2.3,2.3);drawAnimal(c,t,0,0,false,0,false,t==='sheep'?{ready:true}:null,'#f2ebe3');ANIC[t]=cv.toDataURL();}return ANIC[t];}
 function iconHTML(ic){if(!ic)return '<div class="ic"></div>';if(ITEMS[ic])return `<div class="ic"><img src="${iconURL(ic)}" alt=""></div>`;

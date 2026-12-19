@@ -46,15 +46,15 @@ RECIPES.push({out:'mash',in:['potato','milk']},{out:'curry',in:['potato','carrot
 
 /* ---------- 新人物 ---------- */
 Object.assign(NPCS,{
-  bikeman:{n:'車行叔叔',look:{style:'boy',hair:'#2b2b2b',skin:'#f6d2b2',top:'#3f9ad8',bottom:'#2d3a4a',apron:'#6b6f78',hat:'cap',capc:'#e5534b'}},
-  yu:{n:'小宇',look:{style:'boy',hair:'#2b1d14',skin:'#ffe0c7',top:'#3f9ad8',bottom:'#2d3a4a',tee:true,shorts:true}},
-  yudad:{n:'小宇爸爸',look:{style:'boy',hair:'#2b1d14',skin:'#f6d2b2',top:'#6b8fd6',bottom:'#3b3b3b',glasses:true}},
-  yumom:{n:'小宇媽媽',look:{style:'bun',hair:'#4a3426',skin:'#ffe0c7',top:'#f2a65a',bottom:'#f2a65a',dress:true}},
-  qing:{n:'小晴',look:{style:'girl',hair:'#2b2b2b',skin:'#ffe0c7',top:'#ffffff',bottom:'#b28dff',bib:true,dress:true,bow:'#b28dff'}},
-  qingdad:{n:'小晴爸爸',look:{style:'boy',hair:'#3b2a20',skin:'#f6d2b2',top:'#7cc576',bottom:'#4a5d7a',mustache:true}},
-  qingmom:{n:'小晴媽媽',look:{style:'girl',hair:'#3b2a20',skin:'#ffe0c7',top:'#e9a6d8',bottom:'#e9a6d8',dress:true,bow:'#ffffff'}},
-  afu:{n:'阿福伯',look:{style:'bald',hair:'#d9d9d9',skin:'#e8c4a0',top:'#8a9a5b',bottom:'#5b4636',hat:'straw',mustache:true,must:'#d9d9d9'}},
-  he:{n:'小禾',look:{style:'girl',hair:'#6b3e26',skin:'#ffe0c7',top:'#f5c542',bottom:'#5c8a3a',bow:'#5c8a3a'}},
+  bikeman:{n:'車行叔叔',look:{style:'boy',hs:'buzz',hair:'#2b2b2b',skin:'#f6d2b2',top:'#3f9ad8',bottom:'#2d3a4a',apron:'#6b6f78',ht:1.12,beard:'#3a3a3a',brow:'thick',noBlush:true,eyes:'dot'}},
+  yu:{n:'小宇',look:{style:'boy',hs:'spiky',hair:'#2b1d14',skin:'#ffe0c7',top:'#3f9ad8',bottom:'#2d3a4a',tee:true,shorts:true,ht:0.9,eyes:'big',freckle:true,mouth:'grin'}},
+  yudad:{n:'小宇爸爸',look:{style:'boy',hs:'side',hair:'#2b1d14',skin:'#f6d2b2',top:'#6b8fd6',bottom:'#3b3b3b',glasses:true,ht:1.14,wd:0.94,brow:'thin',noBlush:true}},
+  yumom:{n:'小宇媽媽',look:{style:'boy',hs:'bob',hair:'#4a3426',skin:'#ffe0c7',top:'#f2a65a',bottom:'#f2a65a',dress:true,ht:1.05,lash:true,eyes:'happy'}},
+  qing:{n:'小晴',look:{style:'boy',hs:'braids',hair:'#2b2b2b',skin:'#ffe0c7',top:'#ffffff',bottom:'#b28dff',bib:true,dress:true,bow:'#b28dff',ht:0.9,eyes:'big',lash:true}},
+  qingdad:{n:'小晴爸爸',look:{style:'boy',hs:'bang',hair:'#3b2a20',skin:'#f6d2b2',top:'#7cc576',bottom:'#4a5d7a',beard:'#3b2a20',ht:1.1,wd:1.1,eyes:'happy',brow:'thick',noBlush:true}},
+  qingmom:{n:'小晴媽媽',look:{style:'boy',hs:'long',hair:'#5a3a2a',skin:'#ffe0c7',top:'#e9a6d8',bottom:'#e9a6d8',dress:true,ht:1.06,lash:true,flower:true}},
+  afu:{n:'阿福伯',look:{style:'bald',hair:'#d9d9d9',skin:'#d9a77c',top:'#8a9a5b',bottom:'#5b4636',hat:'straw',mustache:true,must:'#d9d9d9',wd:1.12,eyes:'happy',brow:'thick',browc:'#d9d9d9',mouth:'grin',noBlush:true}},
+  he:{n:'小禾',look:{style:'boy',hs:'pony',hair:'#6b3e26',skin:'#ffe0c7',top:'#f5c542',bottom:'#5c8a3a',bow:'#5c8a3a',ht:0.92,eyes:'big',freckle:true}},
 });
 WILD_INFO.dog='旺財';
 

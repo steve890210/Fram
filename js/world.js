@@ -1,12 +1,12 @@
 'use strict';
 /* ================= 人物 ================= */
 const NPCS={
-  mom:{n:'媽媽',look:{style:'bun',hair:'#6b3e26',skin:'#ffe0c7',top:'#f7a8b8',bottom:'#f7a8b8',dress:true,apron:'#fff4e0'}},
-  dad:{n:'爸爸',look:{style:'boy',hair:'#3b2a20',skin:'#f6d2b2',top:'#6fae5b',bottom:'#4a5d7a',hat:'straw',mustache:true}},
-  mayor:{n:'村長爺爺',look:{style:'bald',hair:'#e3e3e3',skin:'#f6d2b2',top:'#8c5aa8',bottom:'#4b3b5e',mustache:true,must:'#e3e3e3',glasses:true}},
-  grocer:{n:'雜貨店叔叔',look:{style:'boy',hair:'#2b2b2b',skin:'#f6d2b2',top:'#f2b84b',bottom:'#6b4b2b',apron:'#3f8a5a'}},
-  rancher:{n:'牧場阿姨',look:{style:'girl',hair:'#a0522d',skin:'#ffe0c7',top:'#d96c4e',bottom:'#5b4636',hat:'cowboy',bow:'#f5c542'}},
-  friend:{n:'小海',look:{style:'boy',hair:'#2a3b6b',skin:'#ffe0c7',top:'#45b0c8',bottom:'#2f4a6b',hat:'cap',capc:'#f25f5c'}},
+  mom:{n:'媽媽',look:{style:'bun',hair:'#6b3e26',skin:'#ffe0c7',top:'#f7a8b8',bottom:'#f7a8b8',dress:true,apron:'#fff4e0',ht:1.08,lash:true,brow:'thin'}},
+  dad:{n:'爸爸',look:{style:'boy',hair:'#3b2a20',skin:'#eec39a',top:'#6fae5b',bottom:'#4a5d7a',hat:'straw',mustache:true,ht:1.12,wd:1.06,brow:'thick',noBlush:true,mouth:'grin'}},
+  mayor:{n:'村長爺爺',look:{style:'bald',hair:'#e3e3e3',skin:'#f6d2b2',top:'#8c5aa8',bottom:'#4b3b5e',mustache:true,must:'#e3e3e3',glasses:true,beard:'#eeeeee',eyes:'happy',brow:'thick',browc:'#e3e3e3',wd:1.06}},
+  grocer:{n:'雜貨店叔叔',look:{style:'boy',hs:'pomp',hair:'#2b2b2b',skin:'#f6d2b2',top:'#f2b84b',bottom:'#6b4b2b',apron:'#3f8a5a',ht:1.08,wd:1.14,eyes:'dot',mouth:'grin',brow:'thick',noBlush:true}},
+  rancher:{n:'牧場阿姨',look:{style:'boy',hs:'curly',hair:'#a0522d',skin:'#f3c9a3',top:'#d96c4e',bottom:'#5b4636',hat:'cowboy',ht:1.06,lash:true,freckle:true}},
+  friend:{n:'小海',look:{style:'boy',hair:'#2a3b6b',skin:'#e8b98f',top:'#45b0c8',bottom:'#2f4a6b',hat:'cap',capc:'#f25f5c',ht:0.94,eyes:'big',mouth:'grin'}},
 };
 function playerLook(g,oi){g=g||S.gender;oi=oi==null?S.outfit:oi;
   const b=g==='boy'?{style:'boy',hair:'#4a3426'}:{style:'girl',hair:'#6a3a22',bow:'#ff6f91'};
