@@ -226,12 +226,14 @@ function buildMoreMaps(){
   addObj(cv,{k:'torch',x:2,y:1,solid:false});addObj(cv,{k:'torch',x:7,y:1,solid:false});addObj(cv,{k:'cart',x:8,y:7});
 
   Object.assign(MAPS,{west:w,east:e,ehouse:eh,ecoop:ec,ebarn:eb,mineout:mo,cave:cv});
+  if(typeof addShutSigns==='function')addShutSigns();   // v1.8：午休的牌子
 }
 
 /* ---------- 新物件的畫法 ---------- */
 function drawObjExtra(c,o){const x=o.x*T,y=o.y*T,w=o.w*T,h=o.h*T;
   switch(o.k){
     case 'none':break;
+    case 'shutsign':drawShutSign(c,o);break;
     case 'swing':line(c,x+4,y+30,x+8,y-10,'#8a5a3b',3);line(c,x+w-4,y+30,x+w-8,y-10,'#8a5a3b',3);line(c,x+6,y-10,x+w-6,y-10,'#6b4428',3);
       for(const sx of[x+20,x+w-20]){const sw=Math.sin(G.time*2+sx)*3;line(c,sx,y-10,sx+sw,y+14,'#999',1);line(c,sx+10,y-10,sx+10+sw,y+14,'#999',1);box(c,sx-2+sw,y+13,14,4,1.5,'#e5534b');}break;
     case 'sandbox':box(c,x+2,y+4,w-4,h-6,4,'#a0693f');box(c,x+5,y+7,w-10,h-12,3,'#f0dca0');emo(c,'🪣',x+20,y+26,12);circ(c,x+42,y+22,5,'#e8cd86');break;

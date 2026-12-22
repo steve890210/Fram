@@ -29,7 +29,9 @@ function updNpcs(dt){const m=G.map;if(!m||!S)return;
   for(const n of activeNpcs(m)){
     if(n.hx==null){n.hx=n.x;n.hy=n.y;n.wt=rnd(1,4);n.ph=0;}
     if(n.mv){n.mt+=dt/NPC_STEP;n.ph+=dt*3;if(n.mt>=1){n.mv=false;n.ox=n.oy=null;}continue;}
-    if(UI.top||G.busy||NPC_STAY.has(n.id))continue;
+    if(UI.top||G.busy)continue;
+    if(typeof npcWalk==='function'&&npcWalk(m,n,dt))continue;   // v1.8：照行程表走去別的地方
+    if(NPC_STAY.has(n.id))continue;
     const np=nearPlayer(n.x,n.y);
     if(np){const dx=np.px-n.x,dy=np.py-n.y;if(dx||dy)n.face=dx>0?'right':dx<0?'left':dy>0?'down':'up';n.wt=Math.max(n.wt,1.5);continue;}
     n.wt-=dt;if(n.wt>0)continue;n.wt=rnd(2,5);
