@@ -201,11 +201,11 @@ class BackupScreen{
 
 /* ================= 主選單 ================= */
 function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose:true,items:()=>[
-  {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
+  {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'📒',label:'貼紙簿',k:'stick',sub:`${stOwned()}/${ST_ALL.length}`},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
   {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'⏰',label:`一天：${DAY_LEN} 分鐘`,k:'day'},{icon:'🧊',label:`畫面：${r3Label()}`,k:'v3d'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
   foot:()=>`現在玩的是 存檔 ${G.slot}　·　睡覺時會自動存檔${window.Cloud&&Cloud.user?'（☁️ 也會上傳雲端）':''}　·　版本 ${GAME_VERSION}`,
   onSelect:async(x,i,m)=>{switch(x.k){
-    case 'go':m.close();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
+    case 'go':m.close();break;case 'stick':openStickerBook();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
     case 'v3d':await r3Toggle();m.draw();break;case 'day':dayLenNext();m.draw();toast(`遊戲裡的一天，現在大約是 ${DAY_LEN} 分鐘 ⏰`);break;case 'mus':SND.music=!SND.music;saveSettings();m.draw();break;case 'sfx':SND.sfx=!SND.sfx;saveSettings();m.draw();SND.fx('confirm');break;
     case 'exit':{const r=await ask(null,'要離開遊戲，回到標題畫面嗎？',['存檔再離開','直接離開','取消'],2);
       if(r===0){if(!saveSlot(G.slot))toast('存檔失敗：這個瀏覽器不能存資料');}if(r===0||r===1){await fadeTo(1,0.3);showTitle();fadeTo(0,0.4);}break;}}}}));}
@@ -593,7 +593,7 @@ function route(b){const top=UI.top;if(top){if(b==='MENU'&&!(top instanceof Menu)
   else if(b==='X'){SND.fx('select');openBag();}}
 function step(dt){menuRepeat(dt);const q=Input.q.splice(0);for(const b of q)route(b);
   if(G.mode==='title'){const m=G.map;G.cam.x=(Math.sin(G.time*0.07)*0.5+0.5)*(m.w*T-VW*T);G.cam.y=(m.h*T-VH*T)*0.45;return;}
-  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updWeather();updSched();updDog(dt);updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
+  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updWeather();updSched();updDog(dt);stickerPoll();updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
 let last=performance.now();
 /* ================= PS5 手把（Gamepad API，標準按鍵配置） =================
    ○＝O 確認　✕＝X 取消　OPTIONS／觸控板＝主選單　十字鍵或左類比搖桿＝走路 */

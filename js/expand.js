@@ -226,7 +226,8 @@ function buildMoreMaps(){
   addObj(cv,{k:'torch',x:2,y:1,solid:false});addObj(cv,{k:'torch',x:7,y:1,solid:false});addObj(cv,{k:'cart',x:8,y:7});
 
   Object.assign(MAPS,{west:w,east:e,ehouse:eh,ecoop:ec,ebarn:eb,mineout:mo,cave:cv});
-  if(typeof addShutSigns==='function')addShutSigns();   // v1.8：午休的牌子
+  if(typeof addShutSigns==='function')addShutSigns();
+  if(typeof addMiniActs==='function')addMiniActs();   // v1.8：小遊戲   // v1.8：午休的牌子
 }
 
 /* ---------- 新物件的畫法 ---------- */

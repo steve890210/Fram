@@ -1,7 +1,7 @@
 /* 小小農場 service worker：把遊戲存在裝置裡，沒網路也能玩。
    更新遊戲時，把 CACHE 的版本號改掉（要跟 js/version.js 一樣）。 */
 const CACHE='xiaonong-1.7.0';
-const FILES=['./','index.html','css/style.css','js/version.js','js/data.js','js/draw.js','js/world.js','js/expand.js','js/life.js','js/clock.js','js/weather.js','js/sched.js','js/pet.js','js/r3d.js','js/lib/three.min.js','js/game.js','js/pwa.js','js/cloud.js',
+const FILES=['./','index.html','css/style.css','js/version.js','js/data.js','js/draw.js','js/world.js','js/expand.js','js/life.js','js/clock.js','js/weather.js','js/sched.js','js/pet.js','js/sticker.js','js/mini.js','js/r3d.js','js/lib/three.min.js','js/game.js','js/pwa.js','js/cloud.js',
   'manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='xiaonong-fonts'&&k!=='xiaonong-libs').map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});

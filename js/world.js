@@ -133,7 +133,7 @@ let S=null;
 function newState(gender){
   const s={v:1,gender,outfit:0,owned:[0],money:20,year:1,season:0,day:1,total:1,bag:{},box:{},water:WATER_MAX,
     field:Array.from({length:FIELD.w*FIELD.h},()=>({s:0,c:null,g:0,w:false,r:false})),animals:[],eggs:[],coopFed:false,barnFed:false,ship:{},
-    pets:[],dogfood:0,stickers:{},sdup:{},mg:{},
+    pets:[],dogfood:0,stickers:{},sdup:{},mg:{},evst:{},sgift:{},
     stats:{harv:0,fish:0},seen:{crop:{},fish:{},animal:{}},rubbings:[],friend:{h:0,last:0},
     tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up',
     vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null,clock:360,remind:0,weather:null};
