@@ -83,7 +83,7 @@ MINI.fruit={n:'水果分類',e:'🍎',hint:'看水果是什麼顏色，放進一
     BASK.forEach(([k,col,nm],i)=>{const x=100+i*140,y=238,hl=this.hintT>0&&this.miss>=1&&k===this.f.col;
       if(hl){c.save();c.globalAlpha=0.5+0.5*Math.sin(G.time*12);ell(c,x,y,70,40,'rgba(255,230,120,.8)');c.restore();}
       box(c,x-52,y-26,104,50,12,'#b8834f');box(c,x-46,y-20,92,10,4,col);c.strokeStyle='#8a5a32';c.lineWidth=3;c.beginPath();c.arc(x,y-26,44,Math.PI,0);c.stroke();
-      for(let j=0;j<Math.min(this.cnt[i],6);j++)emo(c,FRUITS[k][j%3],x-30+j*12,y-30,18);mTxt(c,nm,x,y+12,14,'#fff');});
+      for(let j=0;j<Math.min(this.cnt[i],6);j++)emo(c,FRUITS[k][j%3],x-30+j*12,y-30,18);mTxt(c,nm,x,y+12,14,'#5b3a24');});
     if(this.n<this.goal&&!this.fly){const dx=this.shake>0?Math.sin(this.shake*60)*8:0;ell(c,240,128,46,10,'rgba(0,0,0,.08)');emo(c,this.f.e,240+dx,90,64);
       if(this.hintT>0)mTxt(c,`${this.f.e} 是${BASK.find(b=>b[0]===this.f.col)[2]}的喔～再試試看！`,240,160,16,'#e5534b');}
     const f=this.fly;if(f){const tx=100+f.bi*140,x=lerp(240,tx,f.t),y=lerp(90,210,f.t)-Math.sin(f.t*Math.PI)*60;emo(c,f.e,x,y,64-f.t*30);}
