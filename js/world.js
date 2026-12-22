@@ -64,6 +64,7 @@ function buildMaps(){
   addObj(hs,{k:'rug',x:4,y:5,w:4,h:2,solid:false,flat:true});
   addObj(hs,{k:'table',x:5,y:4,w:2});
   addObj(hs,{k:'plant',x:10,y:7});
+  addObj(hs,{k:'dogbed',x:9,y:6,solid:false,flat:true,when:()=>!!(S&&S.pets&&S.pets.length)});   // v1.8 狗狗床
   hs.npcs.push({id:'mom',x:3,y:3,face:'down'});
   warp(f,4,5,'house',hs.entry[0],hs.entry[1],'up');
   /* ---------- 雞舍 ---------- */
@@ -132,6 +133,7 @@ let S=null;
 function newState(gender){
   const s={v:1,gender,outfit:0,owned:[0],money:20,year:1,season:0,day:1,total:1,bag:{},box:{},water:WATER_MAX,
     field:Array.from({length:FIELD.w*FIELD.h},()=>({s:0,c:null,g:0,w:false,r:false})),animals:[],eggs:[],coopFed:false,barnFed:false,ship:{},
+    pets:[],dogfood:0,stickers:{},sdup:{},mg:{},
     stats:{harv:0,fish:0},seen:{crop:{},fish:{},animal:{}},rubbings:[],friend:{h:0,last:0},
     tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up',
     vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null,clock:360,remind:0,weather:null};

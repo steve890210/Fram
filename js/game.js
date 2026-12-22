@@ -212,7 +212,7 @@ function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose
 
 /* ================= 地圖切換 ================= */
 function loadMap(id,tx,ty,face){G.map=MAPS[id];const p=G.player;Object.assign(p,{tx,ty,px:tx*T,py:ty*T,face:face||p.face,moving:false,pendO:false});
-  S.map=id;G.fishing=null;G.parts=[];G.helper=null;if(id==='town')ensureHunt();if(typeof onMapLoad==='function')onMapLoad(id);if(typeof schedSnap==='function')schedSnap();buildActors();let t=G.map.bgm;if(id==='town'&&festToday())t='fest';SND.play(t);snapCam();}
+  S.map=id;G.fishing=null;G.parts=[];G.helper=null;if(id==='town')ensureHunt();if(typeof onMapLoad==='function')onMapLoad(id);if(typeof schedSnap==='function')schedSnap();if(typeof dogSpawn==='function')dogSpawn();buildActors();let t=G.map.bgm;if(id==='town'&&festToday())t='fest';SND.play(t);snapCam();}
 async function doWarp(w){G.busy++;if(G.map.indoor||MAPS[w.to].indoor)SND.fx('door');await fadeTo(1,0.18);loadMap(w.to,w.tx,w.ty,w.face);await wait(60);await fadeTo(0,0.22);G.busy--;}
 function snapCam(){const m=G.map,p=G.player,vw=VW*T,vh=VH*T,mw=m.w*T,mh=m.h*T;
   G.cam.x=mw<=vw?(mw-vw)/2:clamp(p.px+16-vw/2,0,mw-vw);G.cam.y=mh<=vh?(mh-vh)/2:clamp(p.py+16-vh/2,0,mh-vh);}
@@ -236,6 +236,7 @@ async function interact(){
   if(fx<0||fy<0||fx>=m.w||fy>=m.h)return;
   if(helperAt(fx,fy)){G.helper.face=OPP[p.face];return talkHelper();}
   const n=npcAt(m,fx,fy);if(n){n.face=OPP[p.face];return talk(n);}
+  if(typeof dogAt==='function'&&dogAt(fx,fy))return dogTalk();
   const a=actorAt(fx,fy);if(a)return actorAct(a);
   const gi=itemOnGround(m,fx,fy);if(gi)return pickGround(gi,fx,fy);
   const o=m.grid[fy][fx];if(o&&o.act&&(!o.when||o.when()))return o.act(o);
@@ -436,8 +437,9 @@ function openKitchen(){UI.push(new Menu({title:'🍳 廚房：做料理',cols:1,
 function buy(id,price){if(S.money<price){SND.fx('error');toast('錢不夠喔 💦');return false;}if(!canAdd(id)){SND.fx('error');toast('包包滿了 🎒');return false;}
   S.money-=price;addItem(id);SND.fx('coin');toast(`買了 ${ITEMS[id].n}！`);return true;}
 async function shopStore(){await say('grocer','歡迎光臨！🛒 要買什麼呢？');
-  UI.push(new Menu({title:'🛒 雜貨店',cols:3,items:[{icon:'🌱',label:'種子',k:'seed'},{icon:'🍞',label:'點心麵包',k:'snack'},{icon:'👕',label:'衣服',k:'cloth'}],
-    foot:()=>`你的錢 ${coin()}${S.money}`,onSelect:x=>{if(x.k==='seed')storeSeeds();else if(x.k==='snack')storeSnacks();else storeClothes();}}));}
+  UI.push(new Menu({title:'🛒 雜貨店',cols:3,items:()=>[{icon:'🌱',label:'種子',k:'seed'},{icon:'🍞',label:'點心麵包',k:'snack'},{icon:'👕',label:'衣服',k:'cloth'},
+      ...(S.pets&&S.pets.length?[{icon:'🦴',label:'狗狗飼料',k:'dog',sub:`一包 ${DOGFOOD_PACK} 份 ${coin()}${DOGFOOD_PRICE}　家裡有 ${S.dogfood||0} 份`}]:[]),{icon:'🐠',label:'觀賞用寵物',k:'orn'}],
+    foot:()=>`你的錢 ${coin()}${S.money}`,onSelect:async(x,i,m)=>{if(x.k==='seed')storeSeeds();else if(x.k==='snack')storeSnacks();else if(x.k==='dog')await buyDogFood(m);else if(x.k==='orn')await say('grocer','觀賞用寵物…目前沒有賣喔 🙏\n想看小魚的話，可以去小海的魚店看看！');else storeClothes();}}));}
 function storeSeeds(){const ids=Object.keys(CROPS).filter(k=>CROPS[k].s===S.season);
   UI.push(new Menu({title:`🌱 ${SEASON_EMOJI[S.season]} ${SEASONS[S.season]}的種子`,cols:3,
     items:()=>ids.map(k=>({icon:'seed_'+k,label:CROPS[k].n,sub:`${coin()}${CROPS[k].cost}　${CROPS[k].days} 天長大<br>長大賣 ${coin()}${CROPS[k].price}`,cnt:count('seed_'+k)||'',k})),
@@ -470,9 +472,10 @@ async function shopRanch(){await say('rancher','歡迎來到畜牧場！🐮\n�
       await ranchGifts();
       if(x.t!=='chicken'&&!S.owned.includes(2)&&S.animals.filter(a=>a.t!=='chicken').length===1)toast('雜貨店有新衣服可以買囉！👕');}}));}
 async function friendShop(){await say('friend',S.friend.h<3?'嗨！我是小海 😄 我家是魚店喔 🐟':'你來啦！😄 今天要做什麼？');
-  UI.push(new Menu({title:'🐟 小海的魚店',cols:4,items:[{icon:'💬',label:'聊天',k:'chat'},{icon:'🎁',label:'送禮物',k:'gift'},{icon:'🖼️',label:'做魚拓',k:'rub'},{icon:'💰',label:'賣魚',k:'sell'}],
+  UI.push(new Menu({title:'🐟 小海的魚店',cols:5,items:[{icon:'💬',label:'聊天',k:'chat'},{icon:'🎁',label:'送禮物',k:'gift'},{icon:'🖼️',label:'做魚拓',k:'rub'},{icon:'💰',label:'賣魚',k:'sell'},{icon:'🐠',label:'觀賞用寵物',k:'orn',sub:'準備中'}],
     head:()=>`小海的好感度 ${'❤️'.repeat(Math.ceil(S.friend.h/2))}${'🤍'.repeat(5-Math.ceil(S.friend.h/2))}`,
     onSelect:async(x,i,m)=>{
+      if(x.k==='orn'){await say('friend','觀賞用的小魚、小蝦和水草…\n還在準備中，下次就有囉！🐠🦐🌿');return;}
       if(x.k==='chat'){if(await rubGift())return;const h=S.friend.h;if(h>=6&&!S.owned.includes(4)){await giftOutfit('friend',4,['你真的是我的好朋友！😄','這是我們家的小漁夫裝，送給你！🎣']);return;}await say('friend',h<3?pick(['後山的河裡有很多魚喔 🎣','我最喜歡吃魚了！🐟','釣到的魚可以拿來做魚拓喔 🖼️']):
         h<7?pick(['聽說後山的河裡有金色的魚 ✨','你家的菜菜長得好好喔 🥕','下次一起去釣魚吧！🎣']):pick(['你是我最好的朋友！😄','跟你一起玩最開心了 🎉','謝謝你常常來找我 ❤️']));}
       else if(x.k==='gift'){if(S.friend.last===S.total){await say('friend','今天已經收過你的禮物了，謝謝你！\n明天再來玩吧 😊');return;}
@@ -519,6 +522,7 @@ function render(){
   if(m.id==='farm'&&S)S.field.forEach((t,i)=>{if(t.c||t.s===2){const fx=FIELD.x+i%FIELD.w,fy=FIELD.y+Math.floor(i/FIELD.w);L.push({y:(fy+1)*T-2,d:()=>drawCrop(c,fx,fy,t)});}});
   for(const n of activeNpcs(m))L.push({y:npcSortY(n),d:()=>drawNpc(c,n)});
   if(G.helper){const H=G.helper;L.push({y:helperDrawPos(H)[1]+T,d:()=>drawHelper(c,H)});}
+  if(G.dog&&!S.riding){const D=G.dog;L.push({y:dogDrawPos(D)[1]+T-0.3,d:()=>drawDog(c)});}
   for(const a of G.actors)L.push({y:a.py+T,d:()=>drawActor(c,a)});
   if(S&&m.id==='coop')for(const e of S.eggs)L.push({y:(e[1]+1)*T-4,d:()=>drawEgg(c,e[0]*T+16,e[1]*T+24)});
   if(S&&m.id==='mountain')for(const fr of S.forage)L.push({y:(fr.y+1)*T-4,d:()=>{ell(c,fr.x*T+16,fr.y*T+27,8,3,'rgba(0,0,0,.15)');drawItem(c,fr.id,fr.x*T+16,fr.y*T+16+Math.sin(G.time*2+fr.x)*1.5,20);}});
@@ -589,7 +593,7 @@ function route(b){const top=UI.top;if(top){if(b==='MENU'&&!(top instanceof Menu)
   else if(b==='X'){SND.fx('select');openBag();}}
 function step(dt){menuRepeat(dt);const q=Input.q.splice(0);for(const b of q)route(b);
   if(G.mode==='title'){const m=G.map;G.cam.x=(Math.sin(G.time*0.07)*0.5+0.5)*(m.w*T-VW*T);G.cam.y=(m.h*T-VH*T)*0.45;return;}
-  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updWeather();updSched();updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
+  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updWeather();updSched();updDog(dt);updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
 let last=performance.now();
 /* ================= PS5 手把（Gamepad API，標準按鍵配置） =================
    ○＝O 確認　✕＝X 取消　OPTIONS／觸控板＝主選單　十字鍵或左類比搖桿＝走路 */
