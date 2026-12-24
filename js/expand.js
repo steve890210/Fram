@@ -226,12 +226,16 @@ function buildMoreMaps(){
   addObj(cv,{k:'torch',x:2,y:1,solid:false});addObj(cv,{k:'torch',x:7,y:1,solid:false});addObj(cv,{k:'cart',x:8,y:7});
 
   Object.assign(MAPS,{west:w,east:e,ehouse:eh,ecoop:ec,ebarn:eb,mineout:mo,cave:cv});
+  if(typeof addShutSigns==='function')addShutSigns();
+  if(typeof addMiniActs==='function')addMiniActs();   // v1.8：小遊戲   // v1.8：午休的牌子
 }
 
 /* ---------- 新物件的畫法 ---------- */
 function drawObjExtra(c,o){const x=o.x*T,y=o.y*T,w=o.w*T,h=o.h*T;
   switch(o.k){
     case 'none':break;
+    case 'shutsign':drawShutSign(c,o);break;
+    case 'dogbed':drawDogBed(c,o);break;
     case 'swing':line(c,x+4,y+30,x+8,y-10,'#8a5a3b',3);line(c,x+w-4,y+30,x+w-8,y-10,'#8a5a3b',3);line(c,x+6,y-10,x+w-6,y-10,'#6b4428',3);
       for(const sx of[x+20,x+w-20]){const sw=Math.sin(G.time*2+sx)*3;line(c,sx,y-10,sx+sw,y+14,'#999',1);line(c,sx+10,y-10,sx+10+sw,y+14,'#999',1);box(c,sx-2+sw,y+13,14,4,1.5,'#e5534b');}break;
     case 'sandbox':box(c,x+2,y+4,w-4,h-6,4,'#a0693f');box(c,x+5,y+7,w-10,h-12,3,'#f0dca0');emo(c,'🪣',x+20,y+26,12);circ(c,x+42,y+22,5,'#e8cd86');break;
@@ -332,6 +336,7 @@ function feedNb(home){const k=home+'Day';if(S.nb[k]===S.total){toast(home==='coo
   S.nb[k]=S.total;SND.fx('feed');addBits('#e9cf6a',G.player.px+16,G.player.py,8,30,60);flow(nbHelp);}
 function nbAdvance(){ensureNf();for(const t of S.nf.t){if(t.w||Math.random()<0.5)t.g++;if(t.g>CROPS[t.c].days){const ids=Object.keys(CROPS).filter(k=>CROPS[k].s===S.season);t.c=pick(ids);t.g=0;}t.w=false;}}
 async function afuTalk(){const bb=unnamedBaby();if(bb)return nameBaby(bb,'afu');
+  if(S.nb.h>=5&&!(S.pets&&S.pets.length))return puppyEvent();   // v1.8：旺財生小狗
   if(S.nb.h>=10&&!own(OF.apron)){return giftOutfit('afu',OF.apron,['你常常來幫忙，阿福伯好感謝你！🌾','這套圍裙裝送給你，以後也是小農夫了！']);}
   const h=S.nb.h;await say('afu',h<3?pick(['你好呀，小朋友！我是阿福伯 👴','我的菜如果沒水了，可以幫我澆水嗎？💧','雞舍和牛羊屋的飼料槽，可以幫我放飼料喔 🌾'])
     :h<7?pick(['謝謝你常常來幫忙！😊','我家的旺財很喜歡你喔 🐕','種菜要每天澆水，菜菜才會長大喔'])
@@ -448,6 +453,7 @@ function afterAdvance(rep){const X=rep.extra=rep.extra||[];
   const wx=rollWeather();if(wx)X.push(wx);
   const hk=pickHelper();if(hk)X.push(`💧 ${NPCS[hk].n}說今天會來農場幫你澆水喔！去田邊看看吧`);
   const bb=nbBirth();if(bb)X.push(bb);
+  if(typeof petAdvance==='function')petAdvance(X);
   const f=festToday(),key=festKey();
   if(f==='newyear'&&!S.fest[key+'am']){S.fest[key+'am']=1;S.money+=20;X.push(`🧧 新年快樂！爸爸媽媽給你紅包 ${coin()}20`);if(grant(OF.tang))X.push('還有一套「新年紅色唐裝」，在衣櫃裡喔 👕');}
   if(f==='xmas'&&!S.fest[key+'am']){S.fest[key+'am']=1;addItem('cake');X.push('🎄 聖誕快樂！床邊有聖誕禮物：蛋糕 🍰');if(grant(OF.santa))X.push('還有一套「聖誕紅帽裝」，在衣櫃裡喔 🎅');}

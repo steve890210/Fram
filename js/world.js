@@ -64,6 +64,7 @@ function buildMaps(){
   addObj(hs,{k:'rug',x:4,y:5,w:4,h:2,solid:false,flat:true});
   addObj(hs,{k:'table',x:5,y:4,w:2});
   addObj(hs,{k:'plant',x:10,y:7});
+  addObj(hs,{k:'dogbed',x:9,y:6,solid:false,flat:true,when:()=>!!(S&&S.pets&&S.pets.length)});   // v1.8 狗狗床
   hs.npcs.push({id:'mom',x:3,y:3,face:'down'});
   warp(f,4,5,'house',hs.entry[0],hs.entry[1],'up');
   /* ---------- 雞舍 ---------- */
@@ -98,7 +99,7 @@ function buildMaps(){
   const rooms=[
     ['mayorH',4,'#e6dcf0','🎩'],['store',10,'#d6ecdc','🛒'],['ranchH',16,'#f3dcc2','🐮'],['fishH',22,'#d3e7f5','🐟']];
   for(const[id,dx,wall]of rooms){const r=mkRoom(id,11,8,'F',5,['town',dx,6],{bgm:'indoor',wall});warp(tw,dx,5,id,r.entry[0],r.entry[1],'up');MAPS[id]=r;}
-  const mh=MAPS.mayorH;addObj(mh,{k:'desk',x:4,y:2,w:3,act:()=>{if(festToday())say(null,'村長去廣場參加節日了！🎉');else talk({id:'mayor'});}});
+  const mh=MAPS.mayorH;addObj(mh,{k:'desk',x:4,y:2,w:3,act:()=>{if(festToday())say(null,'村長去廣場參加節日了！🎉');else if(typeof npcHere==='function'&&!npcHere('mayor'))say(null,'村長出去散步了，等一下就回來喔 🚶');else talk({id:'mayor'});}});
   addObj(mh,{k:'shelf',x:1,y:2});addObj(mh,{k:'plant',x:9,y:2});addObj(mh,{k:'rug',x:3,y:4,w:5,h:2,solid:false,flat:true});addObj(mh,{k:'window',x:8,y:1,solid:false});
   mh.npcs.push({id:'mayor',x:5,y:3,face:'down',when:()=>!festToday()});
   const st=MAPS.store;addObj(st,{k:'counter',x:3,y:3,w:5,goods:['🥕','🍞','🌱'],act:()=>talk({id:'grocer'})});
@@ -132,6 +133,7 @@ let S=null;
 function newState(gender){
   const s={v:1,gender,outfit:0,owned:[0],money:20,year:1,season:0,day:1,total:1,bag:{},box:{},water:WATER_MAX,
     field:Array.from({length:FIELD.w*FIELD.h},()=>({s:0,c:null,g:0,w:false,r:false})),animals:[],eggs:[],coopFed:false,barnFed:false,ship:{},
+    pets:[],dogfood:0,stickers:{},sdup:{},mg:{},evst:{},sgift:{},
     stats:{harv:0,fish:0},seen:{crop:{},fish:{},animal:{}},rubbings:[],friend:{h:0,last:0},
     tut:{intro:false,seeds:false,watered:false,harvested:false,shipped:false},fest:{},snow:0,fishDay:0,fishN:0,forage:[],map:'house',x:3,y:4,face:'up',
     vehicles:[],riding:null,mine:null,nf:null,nb:{h:0,last:0,help:0},pals:{yu:{h:0,last:0},qing:{h:0,last:0}},bday:null,bdGot:{},hw:{},helper:null,helpRot:null,clock:360,remind:0,weather:null};
@@ -176,7 +178,7 @@ function advanceDay(){
 /* ================= 執行中的世界 ================= */
 const G={mode:'boot',map:null,player:{tx:0,ty:0,px:0,py:0,face:'down',moving:false,t:0,fromX:0,fromY:0,toX:0,toY:0,phase:0,pendO:false},
   cam:{x:0,y:0},parts:[],actors:[],helper:null,fishing:null,time:0,slot:1,busy:0,fwT:0,snowT:0};
-function activeNpcs(m){return m.npcs.filter(n=>!n.when||n.when());}
+function activeNpcs(m){return typeof schedNpcs==='function'?schedNpcs(m):m.npcs.filter(n=>!n.when||n.when());}   // v1.8：改由 sched.js 決定誰在這裡
 function npcAt(m,x,y){return activeNpcs(m).find(n=>(n.x===x&&n.y===y)||(n.mv&&n.ox===x&&n.oy===y))||null;}
 function helperAt(x,y){const H=G.helper;return!!H&&((H.x===x&&H.y===y)||(H.mv&&H.ox===x&&H.oy===y));}
 function actorAt(x,y,skip){return G.actors.find(a=>a!==skip&&((a.tx===x&&a.ty===y)||(a.moving&&a.nx===x&&a.ny===y)))||null;}

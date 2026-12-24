@@ -201,18 +201,18 @@ class BackupScreen{
 
 /* ================= 主選單 ================= */
 function openMainMenu(){UI.push(new Menu({title:'☰ 主選單',cols:4,menuClose:true,items:()=>[
-  {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
+  {icon:'▶️',label:'繼續遊戲',k:'go'},{icon:'📒',label:'貼紙簿',k:'stick',sub:`${stOwned()}/${ST_ALL.length}`},{icon:'💾',label:'存檔',k:'save'},{icon:'📂',label:'讀檔',k:'load'},{icon:'☁️',label:'雲端存檔',k:'cloud'},
   {icon:SND.music?'🎵':'🔇',label:'音樂：'+(SND.music?'開':'關'),k:'mus'},{icon:SND.sfx?'🔊':'🔈',label:'音效：'+(SND.sfx?'開':'關'),k:'sfx'},{icon:'⏰',label:`一天：${DAY_LEN} 分鐘`,k:'day'},{icon:'🧊',label:`畫面：${r3Label()}`,k:'v3d'},{icon:'🚪',label:'退出遊戲',k:'exit'}],
   foot:()=>`現在玩的是 存檔 ${G.slot}　·　睡覺時會自動存檔${window.Cloud&&Cloud.user?'（☁️ 也會上傳雲端）':''}　·　版本 ${GAME_VERSION}`,
   onSelect:async(x,i,m)=>{switch(x.k){
-    case 'go':m.close();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
+    case 'go':m.close();break;case 'stick':openStickerBook();break;case 'save':slotMenu('save');break;case 'load':slotMenu('load');break;case 'cloud':cloudMenu();break;
     case 'v3d':await r3Toggle();m.draw();break;case 'day':dayLenNext();m.draw();toast(`遊戲裡的一天，現在大約是 ${DAY_LEN} 分鐘 ⏰`);break;case 'mus':SND.music=!SND.music;saveSettings();m.draw();break;case 'sfx':SND.sfx=!SND.sfx;saveSettings();m.draw();SND.fx('confirm');break;
     case 'exit':{const r=await ask(null,'要離開遊戲，回到標題畫面嗎？',['存檔再離開','直接離開','取消'],2);
       if(r===0){if(!saveSlot(G.slot))toast('存檔失敗：這個瀏覽器不能存資料');}if(r===0||r===1){await fadeTo(1,0.3);showTitle();fadeTo(0,0.4);}break;}}}}));}
 
 /* ================= 地圖切換 ================= */
 function loadMap(id,tx,ty,face){G.map=MAPS[id];const p=G.player;Object.assign(p,{tx,ty,px:tx*T,py:ty*T,face:face||p.face,moving:false,pendO:false});
-  S.map=id;G.fishing=null;G.parts=[];G.helper=null;if(id==='town')ensureHunt();if(typeof onMapLoad==='function')onMapLoad(id);buildActors();let t=G.map.bgm;if(id==='town'&&festToday())t='fest';SND.play(t);snapCam();}
+  S.map=id;G.fishing=null;G.parts=[];G.helper=null;if(id==='town')ensureHunt();if(typeof onMapLoad==='function')onMapLoad(id);if(typeof schedSnap==='function')schedSnap();if(typeof dogSpawn==='function')dogSpawn();buildActors();let t=G.map.bgm;if(id==='town'&&festToday())t='fest';SND.play(t);snapCam();}
 async function doWarp(w){G.busy++;if(G.map.indoor||MAPS[w.to].indoor)SND.fx('door');await fadeTo(1,0.18);loadMap(w.to,w.tx,w.ty,w.face);await wait(60);await fadeTo(0,0.22);G.busy--;}
 function snapCam(){const m=G.map,p=G.player,vw=VW*T,vh=VH*T,mw=m.w*T,mh=m.h*T;
   G.cam.x=mw<=vw?(mw-vw)/2:clamp(p.px+16-vw/2,0,mw-vw);G.cam.y=mh<=vh?(mh-vh)/2:clamp(p.py+16-vh/2,0,mh-vh);}
@@ -236,6 +236,7 @@ async function interact(){
   if(fx<0||fy<0||fx>=m.w||fy>=m.h)return;
   if(helperAt(fx,fy)){G.helper.face=OPP[p.face];return talkHelper();}
   const n=npcAt(m,fx,fy);if(n){n.face=OPP[p.face];return talk(n);}
+  if(typeof dogAt==='function'&&dogAt(fx,fy))return dogTalk();
   const a=actorAt(fx,fy);if(a)return actorAct(a);
   const gi=itemOnGround(m,fx,fy);if(gi)return pickGround(gi,fx,fy);
   const o=m.grid[fy][fx];if(o&&o.act&&(!o.when||o.when()))return o.act(o);
@@ -243,7 +244,8 @@ async function interact(){
   if(m.id==='farm'&&inField(fx,fy))return fieldAct(fx,fy);
   if(m.g[fy][fx]==='w'){if(m.id==='farm')return fillWater(fx,fy);if(m.id==='mountain')return startFish(fx,fy);}
 }
-async function talk(n){if(typeof talkHook==='function'&&await talkHook(n))return;switch(n.id){case 'dad':return talkDad();case 'mom':return talkMom();case 'mayor':return talkMayor();
+async function talk(n){if(typeof SHOPKEEP!=='undefined'&&SHOPKEEP[n.id]&&!npcHere(n.id))return say(null,closedMsg(n.id));   // v1.8：老闆不在＝休息中
+  if(typeof talkHook==='function'&&await talkHook(n))return;switch(n.id){case 'dad':return talkDad();case 'mom':return talkMom();case 'mayor':return talkMayor();
   case 'grocer':return shopStore();case 'rancher':return shopRanch();case 'friend':return friendShop();default:if(typeof talkExtra==='function')return talkExtra(n);}}
 
 async function intro(){await wait(350);
@@ -252,9 +254,9 @@ async function intro(){await wait(350);
 async function talkMom(){const f=festToday();if(f&&!S.owned.includes(3))return giftOutfit('mom',3,[`今天是${FEST_INFO[f].n} ${FEST_INFO[f].e}！`,'媽媽送你一套新衣服，過節要穿得漂漂亮亮的喔！👕']);const L=['今天也要加油喔！💪','肚子餓了嗎？廚房可以做料理喔 🍳','累了就去床上睡覺，會自動幫你存檔 😴',
   '爸爸在田旁邊，有不懂的可以問爸爸喔 👨‍🌾','衣櫃可以換衣服喔 👕','書架上有圖鑑，可以看看你收集了什麼 📖','整理箱可以放包包裝不下的東西 📦'];
   if(f)await say('mom',f==='mother'?'今天是母親節耶 💐\n寶貝要送媽媽東西嗎？媽媽好開心～':f==='father'?'今天是父親節，去田旁邊找爸爸吧 👔':`今天是${FEST_INFO[f].n} ${FEST_INFO[f].e}，去城鎮看看吧！`);if(!S.tut.seeds)return say('mom','爸爸在外面的田旁邊等你喔，從下面的門出去 🚪');
-  UI.push(new Menu({title:'👩 媽媽',cols:4,items:[{icon:'💬',label:'聊天',k:'chat'},{icon:'🧶',label:'做衣服',k:'knit',sub:`羊毛×${WOOL_NEED} ＋ 1 個材料`},{icon:'🎂',label:'我的生日',k:'bday'},
+  UI.push(new Menu({title:'👩 媽媽',cols:4,items:[{icon:'💬',label:'聊天',k:'chat'},{icon:'🧶',label:'做衣服',k:'knit',sub:`羊毛×${WOOL_NEED} ＋ 1 個材料`},{icon:'🎂',label:'我的生日',k:'bday'},{icon:'🔍',label:'找人',k:'find',sub:'問媽媽某個人在哪裡'},
       ...(festToday()==='mother'&&!S.fest['mom'+festKey()]?[{icon:'💐',label:'送媽媽禮物',k:'mday'}]:[])],
-    onSelect:async(x,i,m)=>{m.close();if(x.k==='chat')await say('mom',pick(L));else if(x.k==='knit')await knitMenu();else await momExtra(x.k);}}));}
+    onSelect:async(x,i,m)=>{m.close();if(x.k==='find')await findPerson('mom');else if(x.k==='chat')await say('mom',pick(L));else if(x.k==='knit')await knitMenu();else await momExtra(x.k);}}));}
 async function knitMenu(){const g=S.gender,list=KNITS.map((k,j)=>({...k,i:KNIT_BASE+j})).filter(k=>k.s===S.season);
   await say('mom',`媽媽可以用羊毛幫你織衣服喔 🧶\n${SEASONS[S.season]}可以做這 2 套，要 羊毛×${WOOL_NEED} 和一個材料。`);
   UI.push(new Menu({title:`🧶 媽媽做衣服 · ${SEASON_EMOJI[S.season]} ${SEASONS[S.season]}`,cols:2,
@@ -272,7 +274,8 @@ async function talkDad(){
     await say('dad','走到田的前面，一直按 O：\n① 先鋤地 ② 再種下種子 ③ 然後澆水 💧');await say('dad','澆完水，晚上回家睡一覺，菜菜就會慢慢長大喔！🌱');return;}
   if(festToday()==='father'&&!S.fest['dad'+festKey()])return fatherDay();
   if(S.season===3&&!S.owned.includes(5))return giftOutfit('dad',5,['冬天到了，好冷喔 ❄️','爸爸送你毛帽和外套，穿上就暖暖的！🧣']);
-  for(const l of dadHint())await say('dad',l);}
+  for(const l of dadHint())await say('dad',l);
+  if((await ask('dad','還有要問爸爸的嗎？',['🔍 找人','沒有了'],1))===0)await findPerson('dad');}
 function dadHint(){const f=S.field,planted=f.filter(t=>t.c),unw=planted.filter(t=>!t.r&&!t.w),ripe=planted.filter(t=>t.r);
   if(S.day===30)return['今天是這個季節的最後一天喔！','長好的菜要快點收成，沒長好的明天會枯掉 🥀'];
   if(S.day===29)return['明天就是這個季節的最後一天了！','長好的菜記得收成喔 🧺'];
@@ -290,7 +293,7 @@ function nextFest(){let s=S.season,d=S.day;for(let i=0;i<130;i++){d++;if(d>30){d
 async function talkMayor(){const f=festToday();if(f&&G.map.id==='town')return festMayor(f);
   await say('mayor','歡迎來到我們的小鎮！🏘️');const nf=nextFest();if(nf)await say('mayor',`下一個節日是 ${FEST_INFO[nf.k].e}${FEST_INFO[nf.k].n}，在${SEASONS[nf.s]} ${nf.d} 日喔！`);}
 function ensureHunt(){const f=festToday();if(!HUNT_FEST[f])return;const key=festKey();if(S.hunt&&S.hunt.key===key)return;
-  const m=MAPS.town,c=[];for(let y=7;y<=13;y++)for(let x=2;x<=23;x++){const g=m.g[y][x];if((g==='g'||g==='P')&&!m.grid[y][x]&&!m.warps[x+','+y]&&!(x===10&&y===10)&&!(x===16&&y===10))c.push([x,y]);}
+  const m=MAPS.town,c=[];for(let y=7;y<=13;y++)for(let x=2;x<=23;x++){const g=m.g[y][x];if((g==='g'||g==='P')&&!m.grid[y][x]&&!m.warps[x+','+y]&&!(x===10&&y===10)&&!(x===16&&y===10)&&!(typeof FEST_SPOT!=='undefined'&&Object.values(FEST_SPOT).some(q=>q[0]===x&&q[1]===y)))c.push([x,y]);}
   const spots=[];for(let i=0;i<3&&c.length;i++){const[x,y]=c.splice(ri(0,c.length-1),1)[0];spots.push([x,y,0]);}S.hunt={key,spots};}
 async function huntFind(i,cx,cy){const f=festToday(),H=HUNT_FEST[f];if(!H)return;S.hunt.spots[i][2]=1;const n=S.hunt.spots.filter(s=>s[2]).length;
   SND.fx('harvest');addBits(f==='firefly'?'#d9ff7a':'#ffd166',cx,cy,12,40,60);
@@ -434,8 +437,9 @@ function openKitchen(){UI.push(new Menu({title:'🍳 廚房：做料理',cols:1,
 function buy(id,price){if(S.money<price){SND.fx('error');toast('錢不夠喔 💦');return false;}if(!canAdd(id)){SND.fx('error');toast('包包滿了 🎒');return false;}
   S.money-=price;addItem(id);SND.fx('coin');toast(`買了 ${ITEMS[id].n}！`);return true;}
 async function shopStore(){await say('grocer','歡迎光臨！🛒 要買什麼呢？');
-  UI.push(new Menu({title:'🛒 雜貨店',cols:3,items:[{icon:'🌱',label:'種子',k:'seed'},{icon:'🍞',label:'點心麵包',k:'snack'},{icon:'👕',label:'衣服',k:'cloth'}],
-    foot:()=>`你的錢 ${coin()}${S.money}`,onSelect:x=>{if(x.k==='seed')storeSeeds();else if(x.k==='snack')storeSnacks();else storeClothes();}}));}
+  UI.push(new Menu({title:'🛒 雜貨店',cols:3,items:()=>[{icon:'🌱',label:'種子',k:'seed'},{icon:'🍞',label:'點心麵包',k:'snack'},{icon:'👕',label:'衣服',k:'cloth'},
+      ...(S.pets&&S.pets.length?[{icon:'🦴',label:'狗狗飼料',k:'dog',sub:`一包 ${DOGFOOD_PACK} 份 ${coin()}${DOGFOOD_PRICE}　家裡有 ${S.dogfood||0} 份`}]:[]),{icon:'🐠',label:'觀賞用寵物',k:'orn'}],
+    foot:()=>`你的錢 ${coin()}${S.money}`,onSelect:async(x,i,m)=>{if(x.k==='seed')storeSeeds();else if(x.k==='snack')storeSnacks();else if(x.k==='dog')await buyDogFood(m);else if(x.k==='orn')await say('grocer','觀賞用寵物…目前沒有賣喔 🙏\n想看小魚的話，可以去小海的魚店看看！');else storeClothes();}}));}
 function storeSeeds(){const ids=Object.keys(CROPS).filter(k=>CROPS[k].s===S.season);
   UI.push(new Menu({title:`🌱 ${SEASON_EMOJI[S.season]} ${SEASONS[S.season]}的種子`,cols:3,
     items:()=>ids.map(k=>({icon:'seed_'+k,label:CROPS[k].n,sub:`${coin()}${CROPS[k].cost}　${CROPS[k].days} 天長大<br>長大賣 ${coin()}${CROPS[k].price}`,cnt:count('seed_'+k)||'',k})),
@@ -468,9 +472,10 @@ async function shopRanch(){await say('rancher','歡迎來到畜牧場！🐮\n�
       await ranchGifts();
       if(x.t!=='chicken'&&!S.owned.includes(2)&&S.animals.filter(a=>a.t!=='chicken').length===1)toast('雜貨店有新衣服可以買囉！👕');}}));}
 async function friendShop(){await say('friend',S.friend.h<3?'嗨！我是小海 😄 我家是魚店喔 🐟':'你來啦！😄 今天要做什麼？');
-  UI.push(new Menu({title:'🐟 小海的魚店',cols:4,items:[{icon:'💬',label:'聊天',k:'chat'},{icon:'🎁',label:'送禮物',k:'gift'},{icon:'🖼️',label:'做魚拓',k:'rub'},{icon:'💰',label:'賣魚',k:'sell'}],
+  UI.push(new Menu({title:'🐟 小海的魚店',cols:5,items:[{icon:'💬',label:'聊天',k:'chat'},{icon:'🎁',label:'送禮物',k:'gift'},{icon:'🖼️',label:'做魚拓',k:'rub'},{icon:'💰',label:'賣魚',k:'sell'},{icon:'🐠',label:'觀賞用寵物',k:'orn',sub:'準備中'}],
     head:()=>`小海的好感度 ${'❤️'.repeat(Math.ceil(S.friend.h/2))}${'🤍'.repeat(5-Math.ceil(S.friend.h/2))}`,
     onSelect:async(x,i,m)=>{
+      if(x.k==='orn'){await say('friend','觀賞用的小魚、小蝦和水草…\n還在準備中，下次就有囉！🐠🦐🌿');return;}
       if(x.k==='chat'){if(await rubGift())return;const h=S.friend.h;if(h>=6&&!S.owned.includes(4)){await giftOutfit('friend',4,['你真的是我的好朋友！😄','這是我們家的小漁夫裝，送給你！🎣']);return;}await say('friend',h<3?pick(['後山的河裡有很多魚喔 🎣','我最喜歡吃魚了！🐟','釣到的魚可以拿來做魚拓喔 🖼️']):
         h<7?pick(['聽說後山的河裡有金色的魚 ✨','你家的菜菜長得好好喔 🥕','下次一起去釣魚吧！🎣']):pick(['你是我最好的朋友！😄','跟你一起玩最開心了 🎉','謝謝你常常來找我 ❤️']));}
       else if(x.k==='gift'){if(S.friend.last===S.total){await say('friend','今天已經收過你的禮物了，謝謝你！\n明天再來玩吧 😊');return;}
@@ -517,6 +522,7 @@ function render(){
   if(m.id==='farm'&&S)S.field.forEach((t,i)=>{if(t.c||t.s===2){const fx=FIELD.x+i%FIELD.w,fy=FIELD.y+Math.floor(i/FIELD.w);L.push({y:(fy+1)*T-2,d:()=>drawCrop(c,fx,fy,t)});}});
   for(const n of activeNpcs(m))L.push({y:npcSortY(n),d:()=>drawNpc(c,n)});
   if(G.helper){const H=G.helper;L.push({y:helperDrawPos(H)[1]+T,d:()=>drawHelper(c,H)});}
+  if(G.dog&&!S.riding){const D=G.dog;L.push({y:dogDrawPos(D)[1]+T-0.3,d:()=>drawDog(c)});}
   for(const a of G.actors)L.push({y:a.py+T,d:()=>drawActor(c,a)});
   if(S&&m.id==='coop')for(const e of S.eggs)L.push({y:(e[1]+1)*T-4,d:()=>drawEgg(c,e[0]*T+16,e[1]*T+24)});
   if(S&&m.id==='mountain')for(const fr of S.forage)L.push({y:(fr.y+1)*T-4,d:()=>{ell(c,fr.x*T+16,fr.y*T+27,8,3,'rgba(0,0,0,.15)');drawItem(c,fr.id,fr.x*T+16,fr.y*T+16+Math.sin(G.time*2+fr.x)*1.5,20);}});
@@ -573,7 +579,7 @@ function drawFestDecor(c,f){const cols=['#ff6b6b','#ffd166','#7bdff2','#9ef01a',
 let hudKey='';
 function hudUpdate(){const show=G.mode==='game'&&S;$('#menuBtn').hidden=!show||!!UI.top;const k=show?`${S.season}|${S.day}|${S.year}|${S.money}|${S.water}|${S.fishN}|${S.fishDay}|${S.total}|${S.riding}|${Math.floor((S.clock||0)/10)}|${S.weather}`:'-';if(k===hudKey)return;hudKey=k;
   const h=$('#hud');if(!show){h.innerHTML='';return;}
-  h.innerHTML=`${clockChip()}<div class="chip">${SEASON_EMOJI[S.season]} ${S.year>1?`第${S.year}年 `:''}${SEASON_SHORT[S.season]} ${S.day}日${weatherIcon()}</div><div class="chip">${coin()} ${S.money}</div><div class="chip">💧 ${S.water}/${WATER_MAX}</div><div class="chip">🎣 ${fishLeft()}/${FISH_PER_DAY}</div>${S.riding?`<div class="chip">🚲 騎車中</div>`:''}`;}
+  h.innerHTML=`<div class="chip">第${S.year}年 ${SEASON_EMOJI[S.season]} ${SEASON_SHORT[S.season]} ${S.day}日${weatherIcon()}</div>${clockChip()}<div class="chip">${coin()} ${S.money}</div><div class="chip">💧 ${S.water}/${WATER_MAX}</div><div class="chip">🎣 ${fishLeft()}/${FISH_PER_DAY}</div>${S.riding?`<div class="chip">🚲 騎車中</div>`:''}`;}
 function fishLeft(){return S.fishDay===S.total?Math.max(0,FISH_PER_DAY-S.fishN):FISH_PER_DAY;}
 
 /* ================= 主迴圈 ================= */
@@ -587,7 +593,7 @@ function route(b){const top=UI.top;if(top){if(b==='MENU'&&!(top instanceof Menu)
   else if(b==='X'){SND.fx('select');openBag();}}
 function step(dt){menuRepeat(dt);const q=Input.q.splice(0);for(const b of q)route(b);
   if(G.mode==='title'){const m=G.map;G.cam.x=(Math.sin(G.time*0.07)*0.5+0.5)*(m.w*T-VW*T);G.cam.y=(m.h*T-VH*T)*0.45;return;}
-  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updWeather();updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
+  if(G.mode!=='game')return;updatePlayer(dt);updClock(dt);updWeather();updSched();updDog(dt);stickerPoll();updActors(dt);updNpcs(dt);updHelper(dt);updFishing(dt);festFx(dt);updParts(dt);snapCam();}
 let last=performance.now();
 /* ================= PS5 手把（Gamepad API，標準按鍵配置） =================
    ○＝O 確認　✕＝X 取消　OPTIONS／觸控板＝主選單　十字鍵或左類比搖桿＝走路 */

@@ -193,6 +193,7 @@ function r3Tank(o){const g=new THREE.Group(),L=o.h-0.15;const st=new THREE.Mesh(
   const gl=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.7,L-0.1),new THREE.MeshPhongMaterial({color:r3col('#7cc7ef'),transparent:true,opacity:0.55,shininess:90}));gl.position.y=0.65;g.add(gl);
   ['🐟','🐠'].forEach((e,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:r3EmojiTex(e)}));s.scale.set(0.34,0.34,1);s.position.set(i?0.1:-0.1,0.6+i*0.15,(i-0.5)*0.6);g.add(s);});
   g.position.set(o.x+0.5,0,o.y+o.h/2);return r3Shadow(g);}
+function r3ShutOut(o){const[e]=signText(o.who),s=new THREE.Sprite(new THREE.SpriteMaterial({map:r3EmojiTex(e,'#fff6df')}));s.scale.set(0.5,0.5,1);s.position.set(o.x+0.5,1.05,o.y+1.12);return s;}
 // 還沒做成 3D 的東西：用原本的 2D 圖做成立牌
 function r3Fallback(o){if(o.k==='none')return null;const pw=(o.w+2)*T,ph=(o.h+3)*T,k=2,c=r3canvas(pw*k,ph*k),x=c.getContext('2d');x.scale(k,k);x.translate(-(o.x-1)*T,-(o.y-2)*T);
   try{drawObj(x,o);}catch(e){return null;}
@@ -200,7 +201,7 @@ function r3Fallback(o){if(o.k==='none')return null;const pw=(o.w+2)*T,ph=(o.h+3)
 function r3Obj(o,m){switch(o.k){case 'tree':return r3Tree(o.x,o.y);case 'bush':return r3Bush(o.x,o.y);case 'building':return r3Building(o);
   case 'shipbox':return r3Shipbox(o);case 'sign':return r3Sign(o);case 'flowers':return r3Flowers(o);
   case 'rock':return r3Rock(o.x,o.y);case 'lamp':return r3Lamp(o);case 'bench':return r3Bench(o);case 'fountain':return r3Fountain(o);case 'cave':return r3Cave(o);
-  case 'table':return r3Table(o);case 'bed':return r3Bed(o);case 'counter':return r3Counter(o);case 'crate':return r3Crate(o);case 'hay':return r3Hay(o);case 'tank':return r3Tank(o);
+  case 'table':return r3Table(o);case 'bed':return r3Bed(o);case 'counter':return r3Counter(o);case 'crate':return r3Crate(o);case 'hay':return r3Hay(o);case 'tank':return r3Tank(o);case 'shutsign':return o.out?r3ShutOut(o):r3Fallback(o);
   default:return r3Fallback(o);}}
 
 /* ---------- 室內：後牆（窗戶、月曆貼在牆上）、左右牆、前面矮牆 ---------- */
@@ -242,7 +243,7 @@ function r3Build(m){if(R3.world){R3.scene.remove(R3.world);r3Dispose(R3.world);R
       if(hash(x+99,y+7)<0.55)w.add(m.id==='mineout'&&(y<0||x<0)?r3Rock(x,y,true):r3Tree(x,y));}}
   R3.world=w;R3.scene.add(w);R3.key=r3Key(m);}
 // 這些東西變了就重蓋場景（季節、節日、飼料槽、魚拓）
-const r3Key=m=>[m.id,S.season,festToday()||'',m.id==='coop'?S.coopFed:m.id==='barn'?S.barnFed:'',m.id==='ecoop'||m.id==='ebarn'?S.nb[(m.id==='ecoop'?'coop':'barn')+'Day']===S.total:'',m.id==='fishH'?S.rubbings.length:''].join('|');
+const r3Key=m=>[m.id,S.season,festToday()||'',m.id==='coop'?S.coopFed:m.id==='barn'?S.barnFed:'',m.id==='ecoop'||m.id==='ebarn'?S.nb[(m.id==='ecoop'?'coop':'barn')+'Day']===S.total:'',m.id==='fishH'?S.rubbings.length:'',m.objs.map(o=>o.when?(o.when()?1:0):'').join('')].join('|');
 
 /* ---------- 會變的小東西：雞蛋、山上的採集物、鄰居的菜、節日裝飾和尋寶 ---------- */
 function r3PropList(m){const L=[];
@@ -288,6 +289,7 @@ function r3Ents(m){for(const e of R3.ents.values())e.used=false;
   const p=G.player;r3Ent('p',p.px,p.py,c=>drawPlayerFull(c,p),r3Lift(p.px,p.py));
   for(const n of activeNpcs(m)){const[x,y]=npcDrawPos(n);r3Ent('n:'+n.id,x,y,c=>drawNpc(c,n),r3Lift(x,y));}
   if(G.helper){const H=G.helper,[x,y]=helperDrawPos(H);r3Ent('h',x,y,c=>drawHelper(c,H),r3Lift(x,y));}
+  if(G.dog&&!S.riding){const[x,y]=dogDrawPos(G.dog);r3Ent('dog',x,y,c=>drawDog(c),r3Lift(x,y));}
   G.actors.forEach((a,i)=>r3Ent('a'+i,a.px,a.py,c=>drawActor(c,a),r3Lift(a.px,a.py)));
   for(const[k,e]of R3.ents)if(!e.used){R3.scene.remove(e.mesh,e.blob);R3.sMats.delete(e.mesh.material);e.tx.dispose();e.mesh.geometry.dispose();R3.ents.delete(k);}}
 
