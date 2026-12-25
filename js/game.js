@@ -522,7 +522,7 @@ function render(){
   if(m.id==='farm'&&S)S.field.forEach((t,i)=>{if(t.c||t.s===2){const fx=FIELD.x+i%FIELD.w,fy=FIELD.y+Math.floor(i/FIELD.w);L.push({y:(fy+1)*T-2,d:()=>drawCrop(c,fx,fy,t)});}});
   for(const n of activeNpcs(m))L.push({y:npcSortY(n),d:()=>drawNpc(c,n)});
   if(G.helper){const H=G.helper;L.push({y:helperDrawPos(H)[1]+T,d:()=>drawHelper(c,H)});}
-  if(G.dog&&!S.riding){const D=G.dog;L.push({y:dogDrawPos(D)[1]+T-0.3,d:()=>drawDog(c)});}
+  if(G.dog&&!(S.riding&&!G.dog.home)){const D=G.dog;L.push({y:dogDrawPos(D)[1]+T-0.3,d:()=>drawDog(c)});}
   for(const a of G.actors)L.push({y:a.py+T,d:()=>drawActor(c,a)});
   if(S&&m.id==='coop')for(const e of S.eggs)L.push({y:(e[1]+1)*T-4,d:()=>drawEgg(c,e[0]*T+16,e[1]*T+24)});
   if(S&&m.id==='mountain')for(const fr of S.forage)L.push({y:(fr.y+1)*T-4,d:()=>{ell(c,fr.x*T+16,fr.y*T+27,8,3,'rgba(0,0,0,.15)');drawItem(c,fr.id,fr.x*T+16,fr.y*T+16+Math.sin(G.time*2+fr.x)*1.5,20);}});

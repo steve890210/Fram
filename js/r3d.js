@@ -289,7 +289,7 @@ function r3Ents(m){for(const e of R3.ents.values())e.used=false;
   const p=G.player;r3Ent('p',p.px,p.py,c=>drawPlayerFull(c,p),r3Lift(p.px,p.py));
   for(const n of activeNpcs(m)){const[x,y]=npcDrawPos(n);r3Ent('n:'+n.id,x,y,c=>drawNpc(c,n),r3Lift(x,y));}
   if(G.helper){const H=G.helper,[x,y]=helperDrawPos(H);r3Ent('h',x,y,c=>drawHelper(c,H),r3Lift(x,y));}
-  if(G.dog&&!S.riding){const[x,y]=dogDrawPos(G.dog);r3Ent('dog',x,y,c=>drawDog(c),r3Lift(x,y));}
+  if(G.dog&&!(S.riding&&!G.dog.home)){const[x,y]=dogDrawPos(G.dog);r3Ent('dog',x,y,c=>drawDog(c),r3Lift(x,y));}
   G.actors.forEach((a,i)=>r3Ent('a'+i,a.px,a.py,c=>drawActor(c,a),r3Lift(a.px,a.py)));
   for(const[k,e]of R3.ents)if(!e.used){R3.scene.remove(e.mesh,e.blob);R3.sMats.delete(e.mesh.material);e.tx.dispose();e.mesh.geometry.dispose();R3.ents.delete(k);}}
 
